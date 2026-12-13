@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Мем-Лудка</title>
+  <!-- Обязательный скрипт Telegram -->
+  <script src="https://telegram.org"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--tg-theme-bg-color, #1c1c1e);
+      color: var(--tg-theme-text-color, #ffffff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      box-sizing: border-box;
+      user-select: none;
+    }
+    .balance {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 30px;
+    }
+    .slots {
+      display: flex;
+      gap: 15px;
+      background: var(--tg-theme-secondary-bg-color, #2c2c2e);
+      padding: 20px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+    .slot {
+      width: 80px;
+      height: 80px;
+      background: var(--tg-theme-bg-color, #1c1c1e);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 45px;
+    }
+    .status {
+      height: 30px;
+      font-size: 18px;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+    button {
+      width: 100%;
+      max-width: 280px;
+      padding: 16px;
+      font-size: 20px;
+      font-weight: bold;
+      border: none;
+      border-radius: 14px;
+      background-color: var(--tg-theme-button-color, #3390ec);
+      color: var(--tg-theme-button-text-color, #ffffff);
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="balance">Баланс: <span id="score">100</span> 🐸</div>
+
+  <div class="slots">
+    <div class="slot" id="slot1">🗿</div>
+    <div class="slot" id="slot2">🤡</div>
+    <div class="slot" id="slot3">🐸</div>
+  </div>
+
+  <div class="status" id="status">Жми кнопку, чтобы крутить!</div>
+
+  <button id="spinBtn" onclick="spin()">КРУТИТЬ (-10 🐸)</button>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // Раскрываем приложение на весь экран
+
+    let score = 100;
+    // Замените эмодзи на свои картинки при желании
+    const memes = ['🗿', '🤡', '🐸', '💀', '🐶', '🍌'];
+
+    const scoreEl = document.getElementById('score');
+    const statusEl = document.getElementById('status');
+    const spinBtn = document.getElementById('spinBtn');
+    const slots = [
+      document.getElementById('slot1'),
+      document.getElementById('slot2'),
+      document.getElementById('slot3')
+    ];
+
+    function spin() {
+      if (score < 10) {
+        statusEl.innerText = 'Мемы кончились! Держи бонус +50 🐸';
+        score += 50;
+        scoreEl.innerText = score;
+        return;
+      }
+
+      score -= 10;
+      scoreEl.innerText = score;
+      spinBtn.disabled = true;
+      statusEl.innerText = 'Крутим...';
+      
+      // Лёгкая вибрация телефона в Telegram
+      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+
+      let ticks = 0;
+      const interval = setInterval(() => {
+        slots.forEach(slot => {
+          slot.innerText = memes[Math.floor(Math.random() * memes.length)];
+        });
+        ticks++;
+        if (ticks > 15) {
+          clearInterval(interval);
+          checkWin();
+        }
+      }, 70);
+    }
+
+    function checkWin() {
+      const res = slots.map(s => s.innerText);
+      spinBtn.disabled = false;
+
+      if (res[0] === res[1] && res[1] === res[2]) {
+        score += 100;
+        statusEl.innerText = 'ДЖЕКПОТ! +100 🐸';
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      } else if (res[0] === res[1] || res[1] === res[2] || res[0] === res[2]) {
+        score += 20;
+        statusEl.innerText = 'Почти! Два мема совпали (+20 🐸)';
+        if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      } else {
+        statusEl.innerText = 'Не повезло, крути ещё';
+      }
+      scoreEl.innerText = score;
+    }
+  </script>
+</body>
+</html>
