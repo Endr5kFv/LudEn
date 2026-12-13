@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Мем-Лудка</title>
-  <!-- Обязательный скрипт Telegram -->
   <script src="https://telegram.org"></script>
   <style>
     body {
@@ -83,10 +82,9 @@
 
   <script>
     const tg = window.Telegram.WebApp;
-    tg.expand(); // Раскрываем приложение на весь экран
+    tg.expand();
 
     let score = 100;
-    // Замените эмодзи на свои картинки при желании
     const memes = ['🗿', '🤡', '🐸', '💀', '🐶', '🍌'];
 
     const scoreEl = document.getElementById('score');
@@ -111,7 +109,6 @@
       spinBtn.disabled = true;
       statusEl.innerText = 'Крутим...';
       
-      // Лёгкая вибрация телефона в Telegram
       if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
 
       let ticks = 0;
