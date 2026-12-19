@@ -1,329 +1,183 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>LudEn — Мем-Вселенная</title>
-  <script>
-    const s = document.createElement('script');
-    s.src = 'https://telegram.org' + '/js/telegram-web-app.js';
-    document.head.appendChild(s);
-  </script>
-  <style>
-    :root {
-      --bg: #0b0b0f;
-      --card: #16161e;
-      --card-light: #1f1f2b;
-      --text: #ffffff;
-      --hint: #8f90a6;
-      --accent: #6c5ce7;
-      --accent-glow: rgba(108, 92, 231, 0.45);
-      --gold: #feca57;
-      --danger: #ff4757;
-      --success: #2ed573;
-    }
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at top, #181826 0%, var(--bg) 70%);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* Экран бана */
-    .ban-screen {
-      position: fixed;
-      inset: 0;
-      background: #0b0b0f;
-      z-index: 999;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-    }
-    .ban-screen.active { display: flex; }
-
-    /* Верхняя панель */
-    .top-bar {
-      padding: 14px 16px;
-      background: rgba(22, 22, 30, 0.85);
-      backdrop-filter: blur(12px);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid rgba(255,255,255,0.07);
-      z-index: 10;
-    }
-    .balance {
-      font-size: 20px;
-      font-weight: 900;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-    }
-    .buffs { display: flex; gap: 6px; font-size: 12px; }
-    .buff-badge {
-      background: var(--card-light);
-      border: 1px solid rgba(255,255,255,0.1);
-      padding: 5px 9px;
-      border-radius: 10px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    /* Контент вкладок */
-    .tab-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: none;
-    }
-    .tab-content.active { display: block; }
-
-    /* Арена кейсов */
-    .case-arena {
-      background: linear-gradient(145deg, #1b1b26, #13131a);
-      border-radius: 24px;
-      padding: 20px 16px;
-      text-align: center;
-      margin-bottom: 22px;
-      border: 1px solid rgba(108, 92, 231, 0.3);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    }
-    .case-title { font-size: 17px; font-weight: 800; margin-bottom: 14px; color: #dfe6e9; }
-    .roulette-window {
-      position: relative;
-      height: 104px;
-      background: #0d0d12;
-      border-radius: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      margin-bottom: 14px;
-      border: 2px solid rgba(255,255,255,0.08);
-      transition: all 0.25s ease;
-    }
-    .roulette-item { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .roulette-emoji { font-size: 44px; }
-    .roulette-label { font-size: 13px; font-weight: 700; margin-top: 6px; color: #dfe6e9; }
-    .rarity-common { border-color: #636e72 !important; }
-    .rarity-rare { border-color: #0984e3 !important; box-shadow: 0 0 20px rgba(9, 132, 227, 0.45); }
-    .rarity-legendary { border-color: var(--gold) !important; box-shadow: 0 0 25px rgba(254, 202, 87, 0.55); }
-
-    .status-text { min-height: 22px; font-size: 13px; color: var(--hint); margin-bottom: 14px; }
-    .main-btn {
-      width: 100%;
-      padding: 15px;
-      font-size: 16px;
-      font-weight: 800;
-      border: none;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #6c5ce7, #a29bfe);
-      color: #ffffff;
-      cursor: pointer;
-      box-shadow: 0 6px 20px var(--accent-glow);
-    }
-    .main-btn:disabled { opacity: 0.5; box-shadow: none; }
-
-    /* Витрина игр */
-    .section-title {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--hint);
-      margin-bottom: 12px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    .games-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      padding-bottom: 24px;
-    }
-    .game-tile {
-      position: relative;
-      background: var(--card);
-      border-radius: 16px;
-      padding: 16px 10px;
-      text-align: center;
-      border: 1px solid rgba(108, 92, 231, 0.35);
-      cursor: pointer;
-    }
-    .game-tile.locked {
-      opacity: 0.6;
-      background: rgba(22, 22, 30, 0.55);
-      border-color: rgba(255,255,255,0.05);
-    }
-    .lock-cross {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      background: rgba(255, 71, 87, 0.18);
-      color: var(--danger);
-      border: 1px solid rgba(255, 71, 87, 0.6);
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      font-size: 11px;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .game-icon { font-size: 30px; margin-bottom: 6px; }
-    .game-name { font-size: 14px; font-weight: 800; margin-bottom: 3px; }
-    .game-owner { font-size: 11px; color: var(--hint); }
-
-    /* Персонажи */
-    .npc-card {
-      background: var(--card);
-      border-radius: 18px;
-      padding: 14px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      cursor: pointer;
-      border: 1px solid rgba(255,255,255,0.07);
-    }
-    .npc-avatar {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      background: var(--card-light);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 30px;
-      flex-shrink: 0;
-    }
-    .npc-info { flex: 1; }
-    .npc-name { font-weight: 800; font-size: 16px; margin-bottom: 3px; }
-    .npc-role { font-size: 12px; color: var(--hint); }
-    .hp-bar { height: 6px; background: #2f1519; border-radius: 4px; margin-top: 6px; overflow: hidden; }
-    .hp-fill { height: 100%; background: var(--danger); }
-
-    /* Модалки (Диалог и Админка) */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.82);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: flex-end;
-      z-index: 100;
-    }
-    .modal-overlay.open { display: flex; }
-    .dialog-box {
-      background: var(--card);
-      width: 100%;
-      max-height: 85vh;
-      overflow-y: auto;
-      border-radius: 26px 26px 0 0;
-      padding: 22px 18px;
-      border-top: 1px solid rgba(255,255,255,0.12);
-    }
-    .dialog-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-    .dialog-text {
-      background: var(--bg);
-      padding: 14px;
-      border-radius: 16px;
-      font-size: 14px;
-      line-height: 1.5;
-      margin-bottom: 14px;
-    }
-    .quest-box {
-      background: rgba(108, 92, 231, 0.1);
-      border: 1px dashed rgba(108, 92, 231, 0.5);
-      padding: 12px;
-      border-radius: 14px;
-      margin-bottom: 16px;
-      font-size: 13px;
-    }
-    .dialog-actions { display: flex; gap: 10px; }
-    .btn-sec, .btn-prim, .btn-danger {
-      padding: 12px;
-      border-radius: 12px;
-      border: none;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .btn-sec { flex: 1; background: var(--card-light); color: var(--text); }
-    .btn-prim { flex: 2; background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: #fff; }
-    .btn-danger { background: rgba(255, 71, 87, 0.2); color: var(--danger); border: 1px solid var(--danger); }
-    .btn-prim:disabled { opacity: 0.4; }
-
-    /* Сетка кнопок админки */
-    .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-    .admin-input {
-      width: 100%;
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.15);
-      background: var(--bg);
-      color: #fff;
-      font-size: 15px;
-      margin-bottom: 10px;
-    }
-
-    /* Нижнее меню */
-    .nav-bar {
-      display: flex;
-      background: rgba(22, 22, 30, 0.95);
-      border-top: 1px solid rgba(255,255,255,0.08);
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    .nav-item {
-      flex: 1;
-      padding: 10px;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--hint);
-      cursor: pointer;
-    }
-    .nav-item.active { color: #a29bfe; }
-    .nav-icon { font-size: 20px; display: block; margin-bottom: 3px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LudEn</title>
+<style>
+:root{--bg:#0b0b0f;--card:#16161e;--card2:#20202c;--text:#fff;--hint:#8f90a6;--acc:#6c5ce7;--gold:#feca57;--red:#ff4757}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.ban{position:fixed;inset:0;background:var(--bg);z-index:999;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+.ban.on{display:flex}
+.top{padding:14px 16px;background:var(--card);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252532}
+.bal{font-size:20px;font-weight:900;cursor:pointer}
+.buffs{display:flex;gap:6px;font-size:12px}
+.badge{background:var(--card2);padding:5px 8px;border-radius:8px;font-weight:700}
+.tab{flex:1;overflow-y:auto;padding:16px;display:none}
+.tab.on{display:block}
+.arena{background:var(--card);border-radius:20px;padding:18px;text-align:center;margin-bottom:20px;border:1px solid #2e2e42}
+.win{height:96px;background:var(--bg);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:12px 0;border:2px solid #252532}
+.win.rare{border-color:#0984e3}.win.leg{border-color:var(--gold)}
+.btn{width:100%;padding:14px;font-size:16px;font-weight:800;border:none;border-radius:12px;background:var(--acc);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.5}
+.sec-t{font-size:12px;font-weight:800;color:var(--hint);margin-bottom:10px;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:20px}
+.tile{position:relative;background:var(--card);border-radius:14px;padding:14px 8px;text-align:center;border:1px solid #2e2e42;cursor:pointer}
+.tile.lock{opacity:.6;border-color:#1c1c24}
+.cross{position:absolute;top:8px;right:8px;color:var(--red);border:1px solid var(--red);width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.npc{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.ava{width:50px;height:50px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.hp{height:6px;background:#2f1519;border-radius:4px;margin-top:6px;overflow:hidden}
+.hp-f{height:100%;background:var(--red)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:flex-end;z-index:100}
+.modal.on{display:flex}
+.box{background:var(--card);width:100%;max-height:85vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px}
+.speech{background:var(--bg);padding:12px;border-radius:12px;font-size:14px;line-height:1.4;margin:12px 0}
+.qbox{border:1px dashed var(--acc);padding:10px;border-radius:12px;margin-bottom:14px;font-size:13px}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.b-sec{flex:1;padding:12px;border-radius:10px;border:none;background:var(--card2);color:#fff;font-weight:700}
+.b-red{flex:1;padding:12px;border-radius:10px;border:1px solid var(--red);background:rgba(255,71,87,.15);color:var(--red);font-weight:700}
+.inp{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:var(--bg);color:#fff;font-size:15px;margin-bottom:10px}
+.nav{display:flex;background:var(--card);border-top:1px solid #252532;padding-bottom:env(safe-area-inset-bottom)}
+.n-it{flex:1;padding:10px;text-align:center;font-size:12px;font-weight:700;color:var(--hint);cursor:pointer}
+.n-it.on{color:#a29bfe}
+</style>
 </head>
 <body>
 
-  <!-- ЭКРАН БАНА -->
-  <div class="ban-screen" id="banScreen">
-    <div style="font-size: 64px; margin-bottom: 16px;">🔨</div>
-    <h2 style="margin: 0 0 10px; color: var(--danger);">ВЫ ЗАБЛОКИРОВАНЫ</h2>
-    <p style="color: var(--hint); font-size: 14px; margin-bottom: 24px;">Доступ к Мем-Вселенной закрыт администратором.</p>
-    <button class="btn-sec" style="max-width: 220px;" onclick="adminUnban()">Разбанить (для теста)</button>
-  </div>
+<div class="ban" id="banSc">
+  <div style="font-size:56px">🔨</div>
+  <h2 style="color:var(--red)">ВЫ ЗАБЛОКИРОВАНЫ</h2>
+  <p style="color:var(--hint);font-size:14px">Доступ закрыт администратором.</p>
+  <button class="b-sec" style="max-width:200px" onclick="admUnban()">Разбанить (тест)</button>
+</div>
 
-  <!-- Верхняя панель (5 нажатий на баланс открывают Админ-панель) -->
-  <div class="top-bar">
-    <div class="balance" onclick="tapBalance()"><span id="score">100</span> 🐸</div>
-    <div class="buffs">
-      <div class="buff-badge">🛡️ <span id="shields">0</span></div>
-      <div class="buff-badge">🎟️ <span id="coupons">0</span></div>
-      <div class="buff-badge">⚙️ <span id="parts">0</span></div>
+<div class="top">
+  <div class="bal" onclick="tapBal()"><span id="sc">100</span> 🐸</div>
+  <div class="buffs">
+    <div class="badge">🛡️ <span id="sh">0</span></div>
+    <div class="badge">🎟️ <span id="cp">0</span></div>
+    <div class="badge">⚙️ <span id="pt">0</span></div>
+  </div>
+</div>
+
+<div class="tab on" id="t-cas">
+  <div class="arena">
+    <div style="font-weight:800;font-size:16px">📦 Мем-Кейс «Базовый»</div>
+    <div class="win" id="wBox">
+      <div style="font-size:40px" id="rEmo">🎁</div>
+      <div style="font-size:12px;font-weight:700;margin-top:4px" id="rLbl">Готов к открытию</div>
+    </div>
+    <div style="font-size:13px;color:var(--hint);margin-bottom:12px" id="st">Крути кейс, чтобы выбить мемы!</div>
+    <button class="btn" id="cBtn" onclick="openCase()">ОТКРЫТЬ КЕЙС (-15 🐸)</button>
+  </div>
+  <div class="sec-t">Режимы вселенной</div>
+  <div class="grid" id="gGrid"></div>
+</div>
+
+<div class="tab" id="t-npc">
+  <div id="nList"></div>
+</div>
+
+<div class="modal" id="dMod">
+  <div class="box">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="ava" id="dAva"></div>
+      <div><b id="dName"></b><div style="font-size:12px;color:var(--hint)" id="dRole"></div></div>
+    </div>
+    <div class="speech" id="dTxt"></div>
+    <div class="qbox" id="dQst"></div>
+    <div class="row">
+      <button class="b-sec" onclick="closeMod('dMod')">Закрыть</button>
+      <button class="btn" style="flex:2" id="dAct">Выполнить</button>
     </div>
   </div>
+</div>
 
-  <!-- ВКЛАДКА 1: КАЗИК -->
-  <div class="tab-content active" id="tab-casino">
-    <div class="case-arena">
-      <div class="case-title">📦 Мем-Кейс «Базовый»</div>
-      <div class="roulette-window" id="rouletteBox">
-        <div class="roulette-item" id="rouletteItem">
-          <div class="roulette-emoji">🎁</div>
-          <div class="roulette-label">Готов к открытию</div>
-        </div>
+<div class="modal" id="aMod">
+  <div class="box">
+    <h3 style="margin:0 0 10px">👑 Админ-панель LudEn</h3>
+    <input type="number" class="inp" id="aAmt" value="100" placeholder="Сумма монет">
+    <div class="row">
+      <button class="b-sec" onclick="admCoin(1)">+ Выдать</button>
+      <button class="b-red" onclick="admCoin(-1)">- Забрать</button>
+    </div>
+    <div class="row">
+      <button class="b-sec" onclick="admBuff()">+1 Баффы</button>
+      <button class="b-sec" onclick="admAll()">Открыть игры</button>
+    </div>
+    <div class="row">
+      <button class="b-sec" onclick="admReset()">Сбросить всё</button>
+      <button class="b-red" onclick="admBan()">🔨 Забанить</button>
+    </div>
+    <button class="btn" style="margin-top:8px" onclick="closeMod('aMod')">Закрыть</button>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="n-it on" onclick="swTab('cas',this)">🎰<br>Казик</div>
+  <div class="n-it" onclick="swTab('npc',this)">🗣️<br>Персонажи</div>
+</div>
+
+<script>
+const PIN = '1234';
+let st = JSON.parse(localStorage.getItem('ludSave2')) || {
+  sc:100, sh:0, cp:0, pt:0, fogHp:1000, cases:0, ban:false,
+  unl:{cases:true, kotost:false, artur:false, fog:false, misterp:false, svarshik:false}
+};
+function save(){ localStorage.setItem('ludSave2', JSON.stringify(st)); ui(); }
+
+let taps=0, tmr=null;
+function tapBal(){
+  taps++; clearTimeout(tmr); tmr=setTimeout(()=>taps=0,1500);
+  if(taps>=5){
+    taps=0;
+    if(prompt('Пин-код админа:')===PIN) document.getElementById('aMod').classList.add('on');
+  }
+}
+function closeMod(id){ document.getElementById(id).classList.remove('on'); }
+function admCoin(s){ const v=parseInt(document.getElementById('aAmt').value)||0; st.sc=Math.max(0,st.sc+v*s); save(); }
+function admBuff(){ st.sh++; st.cp++; st.pt++; save(); }
+function admAll(){ Object.keys(st.unl).forEach(k=>st.unl[k]=true); save(); alert('Все игры открыты!'); }
+function admBan(){ st.ban=true; save(); closeMod('aMod'); }
+function admUnban(){ st.ban=false; save(); }
+function admReset(){ localStorage.removeItem('ludSave2'); location.reload(); }
+
+const games=[
+  {id:'cases',n:'Мем-Кейсы',i:'📦',o:'Доступно сразу',k:'cases'},
+  {id:'pick',n:'Кирка',i:'⛏️',o:'Откроет Котость',k:'kotost'},
+  {id:'balls',n:'Шары (PVP)',i:'🎱',o:'Откроет Котость',k:'kotost'},
+  {id:'bj',n:'Блэкджек',i:'🃏',o:'Откроет Артур',k:'artur'},
+  {id:'road',n:'Перебеги дорогу',i:'🐔',o:'Откроет Артур',k:'artur'},
+  {id:'mines',n:'Мины',i:'💣',o:'Откроет Фог',k:'fog'},
+  {id:'mans',n:'Побег из особняка',i:'🚪',o:'Откроет Фог',k:'fog'},
+  {id:'storm',n:'Шторм',i:'🌪️',o:'Откроет Мистер П.',k:'misterp'},
+  {id:'upg',n:'Апгрейдер',i:'⚡',o:'Откроет Мистер П.',k:'misterp'},
+  {id:'rock',n:'Ракетка',i:'🚀',o:'Откроет Сварщик',k:'svarshik'},
+  {id:'plink',n:'Плинко',i:'🔴',o:'Откроет Сварщик',k:'svarshik'}
+];
+
+const drops=[
+  {e:'🤡',n:'Клоунский слив',r:5,c:''},
+  {e:'🗿',n:'Каменное лицо',r:10,c:''},
+  {e:'🐸',n:'Жаба Пепе',r:20,c:'rare'},
+  {e:'🕶️',n:'Стиль Артура',r:35,c:'rare'},
+  {e:'💎',n:'МЕГА ЗАНОС',r:100,c:'leg'}
+];
+
+const npcs=[
+  {id:'kotost',n:'Котость',r:'Открывает: Кирка и Шары (PVP) • Щиты',a:'🐱',
+   sp:'«Мяу... Открой 3 кейса, и я открою доступ к Кирке и Шарам, а ещё выдам Щит защиты.»',
+   tq:'Условие: Открыть 3 кейса',rw:'Открывает игры + 1 Щит 🛡️',
+   ok:()=>st.cases>=3, pr:()=>st.unl.kotost?'Открыто ✅':`Кейсов: ${Math.min(st.cases,3)}/3`,
+   cl:()=>{st.unl.kotost=true;st.sh++;alert('Котость открыл Кирку и Шары + выдал 🛡️ Щит!');}},
+  {id:'artur',n:'Артур',r:'Открывает: Блэкджек и Перебеги дорогу',a:'🕶️',
+   sp:'«Здарова! Подкопи 120 🐸 на балансе, чтобы я пустил тебя за стол.»',
+   tq:'Условие: Баланс 120 🐸',rw:'Открывает игры + Купон 🎟️',
+   ok:()=>st.sc>=120, pr:()=>st.unl.artur?'Открыто ✅':`Баланс: ${st.sc}/120 🐸`,
+   cl:()=>{st.unl.artur=true;st.cp++;alert('Артур открыл Блэкджек и Перебеги дорогу + дал 🎟️ Купон!');}},
+  {id:'fog',n:'Фог',r:'Босс • Открывает: Мины и Побег из особняка',a:'👾',
+   sp:'«Р-Р-Р... ОСЛАБЬ МЕНЯ НА 200 ХП, ЕСЛИ СМЕЕШЬ ВОЙТИ В ОСОБНЯК...»',
+   tq:'Удар: Потратить 40 🐸 (-200 ХП боссу)',rw:'Открывает Мины и Особняк',
+   ok:()=>st.sc>=40, pr:()=>`ХП Фога: ${st.fogHp}/1000`,
