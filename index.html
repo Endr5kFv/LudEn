@@ -4,7 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LudEn</title>
-<script>const s=document.createElement('script');s.src='https://telegram.org'+'/js/telegram-web-app.js';document.head.appendChild(s);</script>
+<script>
+  const s1=document.createElement('script');s1.src='https://telegram.org'+'/js/telegram-web-app.js';document.head.appendChild(s1);
+  const s2=document.createElement('script');s2.src='https://jsdelivr.net'+'/npm/@supabase/supabase-js@2';document.head.appendChild(s2);
+</script>
 <style>
 :root{--bg:#0b0b0f;--card:#16161e;--card2:#20202c;--text:#fff;--hint:#8f90a6;--acc:#6c5ce7;--gold:#feca57;--red:#ff4757;--green:#2ed573}
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -18,7 +21,8 @@ body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:va
 .tab.on{display:block}
 .arena{background:var(--card);border-radius:20px;padding:16px;text-align:center;margin-bottom:18px;border:1px solid #2e2e42}
 .win{height:124px;background:var(--bg);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:10px 0;border:2px solid #252532;padding:8px}
-.win.rare{border-color:#0984e3}.win.leg{border-color:var(--gold)}
+.win.rare{border-color:#0984e3;box-shadow:0 0 15px rgba(9,132,227,.35)}
+.win.leg{border-color:var(--gold);box-shadow:0 0 22px rgba(254,202,87,.45)}
 .win img{width:68px;height:68px;object-fit:contain}
 .btn{width:100%;padding:13px;font-size:15px;font-weight:800;border:none;border-radius:12px;background:var(--acc);color:#fff;cursor:pointer}
 .btn:disabled{opacity:.45}
@@ -64,7 +68,6 @@ body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:va
   <div style="font-size:56px">🔨</div>
   <h2 style="color:var(--red)">ВЫ ЗАБЛОКИРОВАНЫ</h2>
   <p style="color:var(--hint);font-size:14px">Доступ закрыт администратором.</p>
-  <button class="b2" style="max-width:200px" onclick="st.ban=false;save()">Разбанить (тест)</button>
 </div>
 <div class="top">
   <div class="bal"><span id="sc">100</span> GRAM</div>
@@ -90,23 +93,24 @@ body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:va
 <div class="tab" id="t-npc"><div id="nList"></div></div>
 <div class="tab" id="t-top">
   <div class="sec-t">🏆 Топ игроков по обороту GRAM</div>
-  <div id="lbList"></div>
+  <div id="lbList">Загрузка топа...</div>
 </div>
 <div class="tab" id="t-prof">
   <div class="stat-card" style="display:flex;align-items:center;gap:12px">
     <div class="ava">👤</div>
     <div>
-      <div style="font-weight:800;font-size:16px" id="pName">Игрок</div>
-      <div style="font-size:12px;color:var(--hint)" id="pId">ID: 5095630797</div>
+      <div style="font-weight:800;font-size:16px" id="pName">Загрузка...</div>
+      <div style="font-size:12px;color:var(--hint)" id="pId">ID: ...</div>
     </div>
   </div>
   <div class="row">
     <button class="btn" style="background:var(--green);color:#000" onclick="notify('Пополнение GRAM скоро откроется!','ok')">➕ Пополнить</button>
     <button class="b2" onclick="notify('Вывод доступен от 1000 GRAM','err')">➖ Вывести</button>
   </div>
-  <div class="sec-t">👥 Реферальная система</div>
+  <div class="sec-t">👥 Реферальная система (+5 GRAM обоим и 10% с игр)</div>
   <div class="stat-card">
-    <div style="font-size:13px;color:var(--hint);margin-bottom:10px">Приглашай друзей — каждый новичок получит <b>+100 GRAM</b> на старт по твоей ссылке!</div>
+    <div style="font-size:13px;color:var(--hint);margin-bottom:8px">Ты и твой друг получите по <b>+5 GRAM</b> сразу, а тебе будет капать <b>10%</b> с каждой его игры!</div>
+    <div style="font-size:13px;margin-bottom:10px">Заработано с рефералов: <b style="color:var(--gold)" id="refEarn">0 GRAM</b></div>
     <div class="row" style="margin:0">
       <button class="btn" onclick="shareRef()">📤 Пригласить друга</button>
       <button class="b2" style="flex:0.6" onclick="copyRef()">📋 Копия</button>
@@ -160,12 +164,12 @@ body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:va
       <button class="b-red" onclick="aCoin(-1)">- Забрать GRAM</button>
     </div>
     <div class="row">
-      <button class="b2" onclick="st.sh++;st.cp++;save();notify('Баффы выданы!','ok')">+1 Баффы</button>
-      <button class="b2" onclick="Object.keys(st.unl).forEach(k=>st.unl[k]=true);save();notify('Все игры открыты!','ok')">Открыть игры</button>
+      <button class="b2" onclick="st.shields++;st.coupons++;syncSave();notify('Баффы выданы!','ok')">+1 Баффы</button>
+      <button class="b2" onclick="Object.keys(st.unl).forEach(k=>st.unl[k]=true);syncSave();notify('Все игры открыты!','ok')">Открыть игры</button>
     </div>
     <div class="row">
-      <button class="b2" onclick="localStorage.removeItem('ludGramV1');location.reload()">Сброс</button>
-      <button class="b-red" onclick="aBan()">🔨 Забанить</button>
+      <button class="b-red" onclick="aBan(true)">🔨 Забанить</button>
+      <button class="b2" onclick="aBan(false)">✅ Разбанить</button>
     </div>
     <button class="btn" style="margin-top:8px" onclick="cMod('aMod')">Закрыть</button>
   </div>
@@ -179,33 +183,89 @@ body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:va
 <script>
 const ADMIN_ID = 5095630797;
 const BOT_USERNAME = 'LudEn5Bot';
-let currentUser = { id: ADMIN_ID, name: 'Админ' };
-let st = JSON.parse(localStorage.getItem('ludGramV1')) || {
-  sc: 100, sh: 0, cp: 0, pt: 0, hp: 1000, cs: 0,
-  turnover: 0, bestWin: 0, usedPromos: [], inv: [], refClaimed: false, ban: false,
-  unl: { cases: true, kotost: false, artur: false, fog: false, misterp: false, svarshik: false }
+const SB_URL = 'https://' + 'bzhnrnkrsijvozxppejr.supabase.co';
+const SB_KEY = 'sb_publishable_PplceRIxn1UE7wYT-1Q2YQ_FRxNTuV4';
+let db = null;
+let currentUser = { id: ADMIN_ID, username: '', first_name: 'Админ' };
+let st = {
+  balance: 100, turnover: 0, best_win: 0, cases_opened: 0,
+  shields: 0, coupons: 0, parts: 0, fog_hp: 1000,
+  inv: [], unl: { cases: true, kotost: false, artur: false, fog: false, misterp: false, svarshik: false },
+  referrer_id: null, ref_earned: 0, is_banned: false
 };
-function save() { localStorage.setItem('ludGramV1', JSON.stringify(st)); ui(); }
 
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
   const tg = window.Telegram && window.Telegram.WebApp;
+  let startParam = '';
   if (tg) {
     tg.ready(); tg.expand();
     if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-      currentUser.id = tg.initDataUnsafe.user.id;
-      currentUser.name = tg.initDataUnsafe.user.first_name;
+      const u = tg.initDataUnsafe.user;
+      currentUser = { id: u.id, username: u.username || '', first_name: u.first_name || 'Игрок' };
     }
-    const startParam = tg.initDataUnsafe && tg.initDataUnsafe.start_param;
-    if (startParam && startParam.startsWith('ref_') && !st.refClaimed) {
-      st.refClaimed = true; st.sc += 100; save();
-      notify('Бонус по реферальной ссылке: +100 GRAM!', 'ok');
-    }
+    startParam = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
   }
-  document.getElementById('pName').innerText = currentUser.name;
+
+  document.getElementById('pName').innerText = currentUser.first_name + (currentUser.username ? ' (@' + currentUser.username + ')' : '');
   document.getElementById('pId').innerText = 'ID: ' + currentUser.id;
   if (currentUser.id === ADMIN_ID) document.getElementById('adminOpenBtn').style.display = 'block';
+
+  if (window.supabase) {
+    db = window.supabase.createClient(SB_URL, SB_KEY);
+    await initPlayer(startParam);
+    loadLeaderboard();
+  }
   ui();
 });
+
+async function initPlayer(startParam) {
+  const { data } = await db.from('players').select('*').eq('id', currentUser.id).single();
+  if (data) {
+    st = data;
+    await db.from('players').update({ username: currentUser.username, first_name: currentUser.first_name }).eq('id', currentUser.id);
+  } else {
+    let refId = null;
+    if (startParam.startsWith('ref_')) {
+      const parsed = parseInt(startParam.replace('ref_', ''));
+      if (parsed && parsed !== currentUser.id) refId = parsed;
+    }
+    if (refId) {
+      st.balance = 105; // +5 GRAM приглашённому
+      st.referrer_id = refId;
+      const { data: refUser } = await db.from('players').select('balance,ref_earned').eq('id', refId).single();
+      if (refUser) {
+        await db.from('players').update({
+          balance: Number(refUser.balance) + 5,
+          ref_earned: Number(refUser.ref_earned || 0) + 5
+        }).eq('id', refId);
+      }
+      notify('Бонус по реф-ссылке: +5 GRAM!', 'ok');
+    }
+    await db.from('players').insert([{ id: currentUser.id, username: currentUser.username, first_name: currentUser.first_name, ...st }]);
+  }
+}
+
+async function syncSave() {
+  ui();
+  if (db) {
+    await db.from('players').update({
+      balance: st.balance, turnover: st.turnover, best_win: st.best_win,
+      cases_opened: st.cases_opened, shields: st.shields, coupons: st.coupons,
+      parts: st.parts, fog_hp: st.fog_hp, inv: st.inv, unl: st.unl, is_banned: st.is_banned
+    }).eq('id', currentUser.id);
+  }
+}
+
+async function loadLeaderboard() {
+  if (!db) return;
+  const { data } = await db.from('players').select('id,first_name,username,turnover').order('turnover', { ascending: false }).limit(20);
+  if (data) {
+    document.getElementById('lbList').innerHTML = data.map((r, idx) => {
+      const name = r.first_name || r.username || ('ID ' + r.id);
+      return '<div class="lb-item ' + (r.id === currentUser.id ? 'lb-me' : '') + '"><div><b>#' + (idx + 1) + '</b> ' + name + '</div><div style="font-weight:800;color:var(--gold)">' + Number(r.turnover).toFixed(0) + ' GRAM</div></div>';
+    }).join('');
+  }
+}
 
 let toastTmr = null;
 function notify(msg, type = '') {
@@ -216,45 +276,63 @@ function notify(msg, type = '') {
 function cMod(id) { document.getElementById(id).classList.remove('on'); }
 
 function getRefLink() { return 'https://t.me' + '/' + BOT_USERNAME + '?startapp=ref_' + currentUser.id; }
-function copyRef() { navigator.clipboard.writeText(getRefLink()); notify('Реферальная ссылка скопирована!', 'ok'); }
+function copyRef() { navigator.clipboard.writeText(getRefLink()); notify('Реф-ссылка скопирована!', 'ok'); }
 function shareRef() {
   const tg = window.Telegram && window.Telegram.WebApp;
-  const url = 'https://t.me' + '/share/url?url=' + encodeURIComponent(getRefLink()) + '&text=' + encodeURIComponent('Залетай в LudEn и забирай +100 GRAM!');
+  const url = 'https://t.me' + '/share/url?url=' + encodeURIComponent(getRefLink()) + '&text=' + encodeURIComponent('Залетай в LudEn и получи +5 GRAM!');
   if (tg) tg.openTelegramLink(url); else copyRef();
 }
 
-function aCoin(s) {
-  const target = document.getElementById('aTarget').value.trim();
-  const v = parseInt(document.getElementById('aAmt').value) || 0;
-  if (!target || target == currentUser.id) {
-    st.sc = Math.max(0, st.sc + v * s); save(); notify('Баланс: ' + st.sc + ' GRAM', 'ok');
-  } else notify('Запрос игроку ' + target + ' отправлен', 'ok');
+// АДМИН-ФУНКЦИИ (Работают по ID и @username в реальной базе!)
+async function findTargetUser(raw) {
+  if (!raw || raw == currentUser.id) return { id: currentUser.id, data: st };
+  const clean = raw.replace('@', '');
+  const query = /^\d+$/.test(clean) ? db.from('players').select('*').eq('id', parseInt(clean)).single() : db.from('players').select('*').ilike('username', clean).single();
+  const { data } = await query;
+  return data ? { id: data.id, data } : null;
 }
-function aBan() {
-  const target = document.getElementById('aTarget').value.trim();
-  if (!target || target == currentUser.id) { st.ban = true; save(); cMod('aMod'); }
-  else notify('Игрок ' + target + ' заблокирован!', 'err');
+
+async function aCoin(s) {
+  const raw = document.getElementById('aTarget').value.trim();
+  const v = parseFloat(document.getElementById('aAmt').value) || 0;
+  const target = await findTargetUser(raw);
+  if (!target) { notify('Игрок не найден в базе!', 'err'); return; }
+  const newBal = Math.max(0, Number(target.data.balance) + v * s);
+  if (target.id === currentUser.id) { st.balance = newBal; await syncSave(); }
+  else { await db.from('players').update({ balance: newBal }).eq('id', target.id); }
+  notify(`Баланс игрока ${target.data.first_name || target.id}: ${newBal} GRAM`, 'ok');
+}
+
+async function aBan(status) {
+  const raw = document.getElementById('aTarget').value.trim();
+  const target = await findTargetUser(raw);
+  if (!target) { notify('Игрок не найден!', 'err'); return; }
+  if (target.id === currentUser.id) { st.is_banned = status; await syncSave(); }
+  else { await db.from('players').update({ is_banned: status }).eq('id', target.id); }
+  notify(status ? 'Игрок забанен!' : 'Игрок разбанен!', status ? 'err' : 'ok');
 }
 
 function usePromo() {
   const code = document.getElementById('promoInp').value.trim().toUpperCase();
   if (!code) return;
-  if (st.usedPromos.includes(code)) { notify('Промокод уже активирован!', 'err'); return; }
+  const used = JSON.parse(localStorage.getItem('usedPromos_' + currentUser.id) || '[]');
+  if (used.includes(code)) { notify('Промокод уже активирован!', 'err'); return; }
   if (code === 'LUDEN' || code === 'GRAM') {
-    st.usedPromos.push(code); st.sc += 100; st.cp += 1; save();
+    used.push(code); localStorage.setItem('usedPromos_' + currentUser.id, JSON.stringify(used));
+    st.balance = Number(st.balance) + 100; st.coupons++; syncSave();
     document.getElementById('promoInp').value = '';
-    notify('Активировано! +100 GRAM и +1 Купон 🎟️', 'ok');
+    notify('Промокод активирован! +100 GRAM и +1 Купон 🎟️', 'ok');
   } else notify('Неверный промокод!', 'err');
 }
 
 const nftDrops = [
-  { name: 'B-Day Candle', img: 'img/nft/B-Day Candle.webp', price: 8, c: '' },
-  { name: 'Lol Pop', img: 'img/nft/Lol Pop.webp', price: 12, c: '' },
-  { name: 'Snoop Dogg', img: 'img/nft/Snoop Dogg.webp', price: 25, c: 'rare' },
-  { name: 'Low Rider', img: 'img/nft/Low Rider.webp', price: 40, c: 'rare' },
-  { name: 'Diamond Ring', img: 'img/nft/Diamond Ring.webp', price: 65, c: 'rare' },
-  { name: 'Astral Shard', img: 'img/nft/Astral Shard.webp', price: 110, c: 'leg' },
-  { name: 'Plush Pepe', img: 'img/nft/Plush Pepe.webp', price: 250, c: 'leg' }
+  { name: 'B-Day Candle', img: 'img/NFT/B-Day Candle.webp', price: 8, c: '' },
+  { name: 'Lol Pop', img: 'img/NFT/Lol Pop.webp', price: 12, c: '' },
+  { name: 'Snoop Dogg', img: 'img/NFT/Snoop Dogg.webp', price: 25, c: 'rare' },
+  { name: 'Low Rider', img: 'img/NFT/Low Rider.webp', price: 40, c: 'rare' },
+  { name: 'Diamond Ring', img: 'img/NFT/Diamond Ring.webp', price: 65, c: 'rare' },
+  { name: 'Astral Shard', img: 'img/NFT/Astral Shard.webp', price: 110, c: 'leg' },
+  { name: 'Plush Pepe', img: 'img/NFT/Plush Pepe.webp', price: 250, c: 'leg' }
 ];
 
 const games = [
@@ -271,25 +349,24 @@ const games = [
   { id: 'plink', n: 'Плинко', i: '🔴', o: 'Откроет Сварщик', k: 'svarshik' }
 ];
 
-const npcs = [
-  { id: 'kotost', n: 'Котость', r: 'Кирка и Шары (PVP) • Щиты', a: '<img src="img/персонажи/kot.jpg">',
+const npcs = [  { id: 'kotost', n: 'Котость', r: 'Кирка и Шары (PVP) • Щиты', a: '<img src="img/персонажи/kot.jpg">',
     sp: '«Мяу... Открой 3 кейса — открою Кирку, Шары и дам Щит защиты.»',
     tq: 'Открыть 3 кейса', rw: 'Игры Котости + 1 Щит 🛡️',
-    ok: () => st.cs >= 3 && !st.unl.kotost,
-    pr: () => st.unl.kotost ? 'Открыто ✅' : 'Кейсов: ' + Math.min(st.cs, 3) + ' / 3',
-    cl: () => { st.unl.kotost = true; st.sh++; notify('Котость открыл Кирку и Шары + выдал 🛡️ Щит!', 'ok'); } },
+    ok: () => st.cases_opened >= 3 && !st.unl.kotost,
+    pr: () => st.unl.kotost ? 'Открыто ✅' : 'Кейсов: ' + Math.min(st.cases_opened, 3) + ' / 3',
+    cl: () => { st.unl.kotost = true; st.shields++; notify('Котость открыл Кирку и Шары + выдал 🛡️ Щит!', 'ok'); } },
   { id: 'artur', n: 'Артур', r: 'Блэкджек и Перебеги дорогу • Купоны', a: '<img src="img/персонажи/Artyr.jpg">',
     sp: '«Здарова! Подкопи 120 GRAM на балансе, чтобы я пустил тебя за стол.»',
     tq: 'Накопить 120 GRAM', rw: 'Игры Артура + Купон 🎟️',
-    ok: () => st.sc >= 120 && !st.unl.artur,
-    pr: () => st.unl.artur ? 'Открыто ✅' : 'Баланс: ' + st.sc + ' / 120 GRAM',
-    cl: () => { st.unl.artur = true; st.cp++; notify('Артур открыл Блэкджек и Дорогу + дал 🎟️ Купон!', 'ok'); } },
+    ok: () => Number(st.balance) >= 120 && !st.unl.artur,
+    pr: () => st.unl.artur ? 'Открыто ✅' : 'Баланс: ' + Number(st.balance).toFixed(0) + ' / 120 GRAM',
+    cl: () => { st.unl.artur = true; st.coupons++; notify('Артур открыл Блэкджек и Дорогу + дал 🎟️ Купон!', 'ok'); } },
   { id: 'fog', n: 'Фог', r: 'Босс • Мины и Побег из особняка', a: '<img src="img/персонажи/fog.jpg">',
     sp: '«Р-Р-Р... ОСЛАБЬ МЕНЯ НА 200 ХП, ЕСЛИ СМЕЕШЬ ВОЙТИ В ОСОБНЯК...»',
     tq: 'Потратить 40 GRAM (-200 ХП боссу)', rw: 'Открывает Мины и Особняк',
-    ok: () => st.sc >= 40 && st.hp > 0,
-    pr: () => st.hp <= 0 ? 'Босс повержен ✅' : 'ХП Фога: ' + st.hp + ' / 1000',
-    cl: () => { st.sc -= 40; st.hp = Math.max(0, st.hp - 200); st.unl.fog = true; notify('Удар нанесён (-200 ХП)!', 'ok'); } },
+    ok: () => Number(st.balance) >= 40 && st.fog_hp > 0,
+    pr: () => st.fog_hp <= 0 ? 'Босс повержен ✅' : 'ХП Фога: ' + st.fog_hp + ' / 1000',
+    cl: () => { st.balance -= 40; st.fog_hp = Math.max(0, st.fog_hp - 200); st.unl.fog = true; notify('Удар нанесён (-200 ХП)!', 'ok'); } },
   { id: 'misterp', n: 'Мистер П.', r: 'Шторм и Апгрейдер', a: '🕵️',
     sp: '«Кто я — узнаешь позже. Ответь на вопрос: что всегда растёт, но никогда не падает?»',
     tq: 'Выбери правильный ответ', rw: 'Шторм + Апгрейдер + 30 GRAM',
@@ -298,62 +375,76 @@ const npcs = [
   { id: 'svarshik', n: 'Сварщик 5-курс', r: 'Ракетка и Плинко', a: '👨‍🏭',
     sp: '«Братан, нужны детали для установки спасения вселенной и гифтов! Скинь 80 GRAM на электроды.»',
     tq: 'Передать 80 GRAM на деталь (макс. 5)', rw: '+1 Деталь ⚙️ + Ракетка и Плинко',
-    ok: () => st.sc >= 80 && st.pt < 5,
-    pr: () => st.pt >= 5 ? 'Установка собрана (5/5) ✅' : 'Деталей: ' + st.pt + ' / 5',
-    cl: () => { st.sc -= 80; st.pt = Math.min(5, st.pt + 1); st.unl.svarshik = true; notify('Деталь приварена (' + st.pt + '/5)!', 'ok'); } }
-];  
- 
+    ok: () => Number(st.balance) >= 80 && st.parts < 5,
+    pr: () => st.parts >= 5 ? 'Установка собрана (5/5) ✅' : 'Деталей: ' + st.parts + ' / 5',
+    cl: () => { st.balance -= 80; st.parts = Math.min(5, st.parts + 1); st.unl.svarshik = true; notify('Деталь приварена (' + st.parts + '/5)!', 'ok'); } }
+];
+
 function ui() {
-  document.getElementById('banSc').classList.toggle('on', !!st.ban);
-  document.getElementById('sc').innerText = st.sc;
-  document.getElementById('sh').innerText = st.sh;
-  document.getElementById('cp').innerText = st.cp;
-  document.getElementById('pt').innerText = st.pt;
-  document.getElementById('stTurn').innerText = st.turnover + ' GRAM';
-  document.getElementById('stBest').innerText = st.bestWin + ' GRAM';
-  document.getElementById('stCases').innerText = st.cs;
-  document.getElementById('invSh').innerText = st.sh + ' шт.';
-  document.getElementById('invCp').innerText = st.cp + ' шт.';
-  document.getElementById('invPt').innerText = st.pt + ' / 5';
+  document.getElementById('banSc').classList.toggle('on', !!st.is_banned);
+  document.getElementById('sc').innerText = Number(st.balance).toFixed(1).replace('.0', '');
+  document.getElementById('sh').innerText = st.shields;
+  document.getElementById('cp').innerText = st.coupons;
+  document.getElementById('pt').innerText = st.parts;
+  document.getElementById('refEarn').innerText = Number(st.ref_earned || 0).toFixed(1) + ' GRAM';
+  document.getElementById('stTurn').innerText = Number(st.turnover).toFixed(0) + ' GRAM';
+  document.getElementById('stBest').innerText = Number(st.best_win).toFixed(0) + ' GRAM';
+  document.getElementById('stCases').innerText = st.cases_opened;
+  document.getElementById('invSh').innerText = st.shields + ' шт.';
+  document.getElementById('invCp').innerText = st.coupons + ' шт.';
+  document.getElementById('invPt').innerText = st.parts + ' / 5';
 
   const nGrid = document.getElementById('nftGrid');
-  document.getElementById('nftEmpty').style.display = st.inv.length ? 'none' : 'block';
-  nGrid.innerHTML = st.inv.map((item, idx) => `<div class="nft-item" onclick="sellNft(${idx})"><img src="${item.img}"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis">${item.name}</div><div style="color:var(--gold);font-weight:800">+${item.price} GRAM</div></div>`).join('');
+  document.getElementById('nftEmpty').style.display = (st.inv && st.inv.length) ? 'none' : 'block';
+  nGrid.innerHTML = (st.inv || []).map((item, idx) => '<div class="nft-item" onclick="sellNft(' + idx + ')"><img src="' + item.img + '"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis">' + item.name + '</div><div style="color:var(--gold);font-weight:800">+' + item.price + ' GRAM</div></div>').join('');
 
   document.getElementById('gGrid').innerHTML = games.map(g => {
     const u = st.unl[g.k];
-    return `<div class="tile ${u ? '' : 'lock'}" onclick="selG('${g.id}','${g.n}','${g.o}',${u})">${u ? '' : '<div class="cross">✕</div>'}<div style="font-size:28px;margin-bottom:4px">${g.i}</div><div style="font-size:13px;font-weight:800">${g.n}</div><div style="font-size:11px;color:var(--hint)">${u ? 'Открыто' : g.o}</div></div>`;
+    return '<div class="tile ' + (u ? '' : 'lock') + '" onclick="selG(\'' + g.id + '\',\'' + g.n + '\',\'' + g.o + '\',' + u + ')">' + (u ? '' : '<div class="cross">✕</div>') + '<div style="font-size:28px;margin-bottom:4px">' + g.i + '</div><div style="font-size:13px;font-weight:800">' + g.n + '</div><div style="font-size:11px;color:var(--hint)">' + (u ? 'Открыто' : g.o) + '</div></div>';
   }).join('');
 
-  document.getElementById('nList').innerHTML = npcs.map(n => `<div class="npc" onclick="openN('${n.id}')"><div class="ava">${n.a}</div><div style="flex:1"><div style="font-weight:800;font-size:15px">${n.n}</div><div style="font-size:12px;color:var(--hint)">${n.r}</div><div style="font-size:12px;color:#a29bfe;font-weight:700;margin-top:3px">${n.pr()}</div>${n.id === 'fog' ? `<div class="hp"><div class="hp-f" style="width:${st.hp / 10}%"></div></div>` : ''}</div></div>`).join('');
-
-  const rivals = [
-    { name: 'Котость_PRO', turn: 1450 },
-    { name: 'Артур_Занос', turn: 980 },
-    { name: 'Сварщик_5курс', turn: 620 },
-    { name: 'ЛюбительГифтов', turn: 310 },
-    { name: currentUser.name + ' (Вы)', turn: st.turnover, me: true }
-  ].sort((a, b) => b.turn - a.turn);
-
-  document.getElementById('lbList').innerHTML = rivals.map((r, idx) => `<div class="lb-item ${r.me ? 'lb-me' : ''}"><div><b>#${idx + 1}</b> ${r.name}</div><div style="font-weight:800;color:var(--gold)">${r.turn} GRAM</div></div>`).join('');
+  document.getElementById('nList').innerHTML = npcs.map(n => '<div class="npc" onclick="openN(\'' + n.id + '\')"><div class="ava">' + n.a + '</div><div style="flex:1"><div style="font-weight:800;font-size:15px">' + n.n + '</div><div style="font-size:12px;color:var(--hint)">' + n.r + '</div><div style="font-size:12px;color:#a29bfe;font-weight:700;margin-top:3px">' + n.pr() + '</div>' + (n.id === 'fog' ? '<div class="hp"><div class="hp-f" style="width:' + (st.fog_hp / 10) + '%"></div></div>' : '') + '</div></div>').join('');
 }
 
-function sellNft(idx) {
+async function sellNft(idx) {
   const item = st.inv[idx];
   st.inv.splice(idx, 1);
-  st.sc += item.price;
-  save();
+  st.balance = Number(st.balance) + item.price;
+  await syncSave();
   notify('Продано: ' + item.name + ' за ' + item.price + ' GRAM', 'ok');
 }
-function openCase() {
+
+async function openCase() {
   const btn = document.getElementById('cBtn'), stEl = document.getElementById('st'), wb = document.getElementById('wBox');
-  if (st.sc < 15) { st.sc += 50; stEl.innerText = 'Пусто! Бонус +50 GRAM'; notify('Получен бонус +50 GRAM', 'ok'); save(); return; }
-  st.sc -= 15; st.cs++; st.turnover += 15;
-  const cp = st.cp > 0; if (cp) st.cp--; save(); btn.disabled = true; wb.className = 'win';
+  if (Number(st.balance) < 15) {
+    st.balance = Number(st.balance) + 50;
+    stEl.innerText = 'Пусто! Бонус +50 GRAM';
+    notify('Получен бонус +50 GRAM', 'ok');
+    await syncSave();
+    return;
+  }
+  st.balance = Number(st.balance) - 15;
+  st.cases_opened++;
+  st.turnover = Number(st.turnover) + 15;
+
+  if (db && st.referrer_id) {
+    const { data: refU } = await db.from('players').select('balance,ref_earned').eq('id', st.referrer_id).single();
+    if (refU) {
+      await db.from('players').update({
+        balance: Number(refU.balance) + 1.5,
+        ref_earned: Number(refU.ref_earned || 0) + 1.5
+      }).eq('id', st.referrer_id);
+    }
+  }
+
+  const cp = st.coupons > 0; if (cp) st.coupons--;
+  await syncSave();
+  btn.disabled = true; wb.className = 'win';
   stEl.innerText = cp ? '🎟️ Купон Артура активен...' : 'Крутим NFT-кейс...';
-  let t = 0, iv = setInterval(() => {
+
+  let t = 0, iv = setInterval(async () => {
     const r = nftDrops[Math.floor(Math.random() * nftDrops.length)];
-    document.getElementById('rVis').innerHTML = `<img src="${r.img}">`;
+    document.getElementById('rVis').innerHTML = '<img src="' + r.img + '">';
     document.getElementById('rLbl').innerText = r.name;
     if (++t > 14) {
       clearInterval(iv); const roll = Math.random();
@@ -363,13 +454,14 @@ function openCase() {
       else if (roll > 0.50) d = nftDrops[2 + Math.floor(Math.random() * 3)];
       else d = nftDrops[Math.floor(Math.random() * 2)];
       if (d.c) wb.classList.add(d.c);
-      document.getElementById('rVis').innerHTML = `<img src="${d.img}">`;
+      document.getElementById('rVis').innerHTML = '<img src="' + d.img + '">';
       document.getElementById('rLbl').innerText = d.name + ' (' + d.price + ' GRAM)';
       st.inv.unshift(d);
-      if (d.price > st.bestWin) st.bestWin = d.price;
-      if (d.price < 15 && st.sh > 0) { st.sh--; st.sc += 15; stEl.innerText = '🛡️ Щит Котости спас ставку!'; }
+      if (d.price > st.best_win) st.best_win = d.price;
+      if (d.price < 15 && st.shields > 0) { st.shields--; st.balance = Number(st.balance) + 15; stEl.innerText = '🛡️ Щит Котости спас ставку!'; }
       else stEl.innerText = 'Выпал NFT: ' + d.name + ' (в инвентаре!)';
-      btn.disabled = false; save();
+      btn.disabled = false;
+      await syncSave();
     }
   }, 75);
 }
@@ -383,21 +475,21 @@ function openN(id) {
   const n = npcs.find(x => x.id === id);
   document.getElementById('dAva').innerHTML = n.a; document.getElementById('dName').innerText = n.n;
   document.getElementById('dRole').innerText = n.r; document.getElementById('dTxt').innerText = n.sp;
-  document.getElementById('dQst').innerHTML = `<b>${n.tq}</b><br><span style="color:var(--hint)">${n.rw} (${n.pr()})</span>`;
+  document.getElementById('dQst').innerHTML = '<b>' + n.tq + '</b><br><span style="color:var(--hint)">' + n.rw + ' (' + n.pr() + ')</span>';
   const btns = document.getElementById('dBtns');
   if (n.isQuiz && !st.unl.misterp) {
-    btns.innerHTML = `<button class="b2" onclick="cMod('dMod')">Уйти</button><button class="btn" style="flex:1" onclick="ansQuiz(true)">Номер сезона</button><button class="b2" style="flex:1" onclick="ansQuiz(false)">Мой баланс</button>`;
+    btns.innerHTML = '<button class="b2" onclick="cMod(\'dMod\')">Уйти</button><button class="btn" style="flex:1" onclick="ansQuiz(true)">Номер сезона</button><button class="b2" style="flex:1" onclick="ansQuiz(false)">Мой баланс</button>';
   } else {
-    btns.innerHTML = `<button class="b2" onclick="cMod('dMod')">Закрыть</button><button class="btn" style="flex:2" id="dAct">${n.ok() ? 'Выполнить / Открыть' : 'Недоступно'}</button>`;
+    btns.innerHTML = '<button class="b2" onclick="cMod(\'dMod\')">Закрыть</button><button class="btn" style="flex:2" id="dAct">' + (n.ok() ? 'Выполнить / Открыть' : 'Недоступно') + '</button>';
     const b = document.getElementById('dAct'); b.disabled = !n.ok();
-    b.onclick = () => { n.cl(); save(); cMod('dMod'); };
+    b.onclick = async () => { n.cl(); await syncSave(); cMod('dMod'); };
   }
   document.getElementById('dMod').classList.add('on');
 }
 
-function ansQuiz(right) {
+async function ansQuiz(right) {
   cMod('dMod');
-  if (right) { st.unl.misterp = true; st.sc += 30; save(); notify('Мистер П.: «Верно! Шторм и Апгрейдер открыты (+30 GRAM)»', 'ok'); }
+  if (right) { st.unl.misterp = true; st.balance = Number(st.balance) + 30; await syncSave(); notify('Мистер П.: «Верно! Шторм и Апгрейдер открыты (+30 GRAM)»', 'ok'); }
   else notify('Мистер П.: «Неверно, баланс падает чаще. Подумай ещё.»', 'err');
 }
 
@@ -405,8 +497,10 @@ function swTab(t, el) {
   document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
   document.querySelectorAll('.nit').forEach(x => x.classList.remove('on'));
   document.getElementById('t-' + t).classList.add('on'); el.classList.add('on');
+  if (t === 'top') loadLeaderboard();
 }
 ui();
 </script>
 </body>
 </html>
+
