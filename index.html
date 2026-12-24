@@ -6,60 +6,94 @@
 <title>LudEn</title>
 <script>
   document.write('<scr'+'ipt src="https://' + 'telegram.org/js/telegram-web-app.js"></scr'+'ipt>');
-  document.write('<scr'+'ipt src="https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');
 </script>
 <style>
-:root{--bg:#0b0b0f;--card:#16161e;--card2:#20202c;--text:#fff;--hint:#8f90a6;--acc:#6c5ce7;--gold:#feca57;--red:#ff4757;--green:#2ed573}
+:root{--bg:#0f111a;--card:#191c2b;--card2:#24283d;--text:#fff;--hint:#8b92b2;--acc:#7c69ef;--gold:#feca57;--red:#ff4757;--green:#2ed573}
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
 .ban{position:fixed;inset:0;background:var(--bg);z-index:999;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
 .ban.on{display:flex}
-.top{padding:12px 16px;background:var(--card);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252532}
-.bal{font-size:18px;font-weight:900;color:var(--gold)}
-.badge{background:var(--card2);padding:5px 8px;border-radius:8px;font-size:12px;font-weight:700;display:inline-block;margin-left:4px}
-.tab{flex:1;overflow-y:auto;padding:14px;display:none}
+
+.top-header{padding:calc(env(safe-area-inset-top, 10px) + 8px) 14px 12px;display:flex;align-items:center;justify-content:space-between;background:rgba(15,17,26,.92);backdrop-filter:blur(10px);z-index:20}
+.brand-box{display:flex;align-items:center;gap:6px;font-weight:900;font-size:19px;letter-spacing:-.5px}
+.online-dot{width:7px;height:7px;border-radius:50%;background:#2ed573;box-shadow:0 0 8px #2ed573}
+.online-cnt{font-size:12px;color:var(--hint);font-weight:700}
+.top-right{display:flex;align-items:center;gap:8px}
+.bal-pill{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid #2e334d;padding:6px 11px;border-radius:20px;font-weight:800;font-size:14px;cursor:pointer}
+.gem-ico{width:18px;height:18px;border-radius:50%;background:#0098ea;display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
+.dep-btn{background:linear-gradient(135deg,#8b78ff,#6c5ce7);color:#fff;border:none;padding:8px 14px;border-radius:20px;font-weight:800;font-size:13px;cursor:pointer}
+.user-ava{width:36px;height:36px;border-radius:50%;background:var(--card2);border:2px solid #2e334d;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0}
+.user-ava img{width:100%;height:100%;object-fit:cover}
+
+.tab{flex:1;overflow-y:auto;padding:12px 14px 96px;display:none}
 .tab.on{display:block}
-.arena{background:var(--card);border-radius:20px;padding:16px;text-align:center;margin-bottom:18px;border:1px solid #2e2e42}
-.win{height:124px;background:var(--bg);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:10px 0;border:2px solid #252532;padding:8px}
-.win.rare{border-color:#0984e3;box-shadow:0 0 15px rgba(9,132,227,.35)}
-.win.leg{border-color:var(--gold);box-shadow:0 0 22px rgba(254,202,87,.45)}
-.win img{width:68px;height:68px;object-fit:contain}
-.btn{width:100%;padding:13px;font-size:15px;font-weight:800;border:none;border-radius:12px;background:var(--acc);color:#fff;cursor:pointer}
+.sec-t{font-size:12px;font-weight:800;color:var(--hint);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+
+.case-arena{background:var(--card);border-radius:22px;padding:16px;border:1px solid #2a2f47;margin-bottom:16px}
+.cs-track-wrap{position:relative;height:112px;background:#0b0d14;border-radius:16px;overflow:hidden;margin:12px 0;border:1px solid #2a2f47}
+.cs-pointer{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--gold);transform:translateX(-50%);z-index:10;box-shadow:0 0 12px var(--gold)}
+.cs-pointer::before,.cs-pointer::after{content:'';position:absolute;left:50%;transform:translateX(-50%);border:6px solid transparent}
+.cs-pointer::before{top:0;border-top-color:var(--gold)}
+.cs-pointer::after{bottom:0;border-bottom-color:var(--gold)}
+.cs-tape{display:flex;align-items:center;height:100%;gap:8px;padding-left:50%;will-change:transform}
+.cs-item{width:88px;height:92px;flex-shrink:0;background:var(--card);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;border-bottom:3px solid #636e72;text-align:center}
+.cs-item.rare{border-bottom-color:#0984e3;background:linear-gradient(180deg,var(--card),rgba(9,132,227,.15))}
+.cs-item.leg{border-bottom-color:var(--gold);background:linear-gradient(180deg,var(--card),rgba(254,202,87,.18))}
+.cs-item img{width:46px;height:46px;object-fit:contain;margin-bottom:4px}
+.cs-item span{font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+
+.cases-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.case-card{background:var(--card);border-radius:16px;padding:12px;text-align:center;border:1px solid #2a2f47;cursor:pointer}
+.case-card.sel{border-color:var(--acc);background:rgba(124,105,239,.12)}
+.case-price{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:10px;background:var(--card2);font-size:12px;font-weight:800;color:var(--gold)}
+
+.btn{width:100%;padding:13px;font-size:15px;font-weight:800;border:none;border-radius:14px;background:linear-gradient(135deg,#8b78ff,#6c5ce7);color:#fff;cursor:pointer}
 .btn:disabled{opacity:.45}
-.sec-t{font-size:12px;font-weight:800;color:var(--hint);margin:14px 0 8px;text-transform:uppercase}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:20px}
-.tile{position:relative;background:var(--card);border-radius:14px;padding:14px 8px;text-align:center;border:1px solid #2e2e42;cursor:pointer}
-.tile.lock{opacity:.6;border-color:#1c1c24}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{position:relative;background:var(--card);border-radius:16px;padding:16px 8px;text-align:center;border:1px solid #2e334d;cursor:pointer}
+.tile.lock{opacity:.6;border-color:#1f2336}
 .cross{position:absolute;top:8px;right:8px;color:var(--red);border:1px solid var(--red);width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .npc{background:var(--card);border-radius:16px;padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px;cursor:pointer}
 .ava{width:52px;height:52px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;overflow:hidden}
 .ava img{width:100%;height:100%;object-fit:cover}
 .hp{height:6px;background:#2f1519;border-radius:4px;margin-top:6px;overflow:hidden}
 .hp-f{height:100%;background:var(--red)}
+.stat-card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;border:1px solid #25293d}
+.stat-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #202436;font-size:14px}
+.stat-row:last-child{border:none}
+.nft-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.nft-item{background:var(--bg);border-radius:12px;padding:8px 6px;text-align:center;border:1px solid #25293d;display:flex;flex-direction:column;align-items:center}
+.nft-item img{width:48px;height:48px;object-fit:contain;margin-bottom:4px}
+.sell-mini{margin-top:6px;width:100%;padding:6px 4px;border:none;border-radius:8px;background:rgba(254,202,87,.18);color:var(--gold);font-size:11px;font-weight:800;cursor:pointer}
+.lb-item{display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:12px 14px;border-radius:14px;margin-bottom:8px}
+.lb-me{border:1px solid var(--acc);background:rgba(124,105,239,.12)}
+
+.bottom-dock{position:fixed;bottom:14px;left:14px;right:14px;z-index:30}
+.snow-cap{width:92%;height:14px;margin:0 auto -6px;background:linear-gradient(180deg,#ffffff,#dce6ff);border-radius:16px 16px 6px 6px;position:relative;z-index:2;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.nav-pill{display:flex;align-items:center;justify-content:space-between;background:rgba(36,40,62,.95);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:30px;padding:5px;box-shadow:0 10px 25px rgba(0,0,0,.6)}
+.nav-tab{flex:1;text-align:center;padding:11px 4px;border-radius:24px;font-size:14px;font-weight:800;color:#b8c0e0;cursor:pointer;transition:all .2s}
+.nav-tab.on{background:rgba(124,105,239,.35);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:flex-end;z-index:100}
 .modal.on{display:flex}
 .box{background:var(--card);width:100%;max-height:85vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px}
 .speech{background:var(--bg);padding:12px;border-radius:12px;font-size:14px;line-height:1.4;margin:12px 0}
 .qbox{border:1px dashed var(--acc);padding:10px;border-radius:12px;margin-bottom:14px;font-size:13px}
 .row{display:flex;gap:8px;margin-bottom:8px}
-.b2{flex:1;padding:12px;border-radius:10px;border:none;background:var(--card2);color:#fff;font-weight:700;cursor:pointer}
-.b-red{flex:1;padding:12px;border-radius:10px;border:1px solid var(--red);background:rgba(255,71,87,.15);color:var(--red);font-weight:700;cursor:pointer}
-.inp{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:var(--bg);color:#fff;font-size:14px;margin-bottom:8px}
-.stat-card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;border:1px solid #252532}
-.stat-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #20202c;font-size:14px}
-.stat-row:last-child{border:none}
-.nft-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
-.nft-item{background:var(--bg);border-radius:12px;padding:8px;text-align:center;border:1px solid #252532;font-size:11px}
-.nft-item img{width:46px;height:46px;object-fit:contain;margin-bottom:4px}
-.lb-item{display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:12px 14px;border-radius:14px;margin-bottom:8px}
-.lb-me{border:1px solid var(--acc);background:rgba(108,92,231,.12)}
-.nav{display:flex;background:var(--card);border-top:1px solid #252532}
-.nit{flex:1;padding:9px 4px;text-align:center;font-size:11px;font-weight:700;color:var(--hint);cursor:pointer}
-.nit.on{color:#a29bfe}
+.b2{flex:1;padding:12px;border-radius:12px;border:none;background:var(--card2);color:#fff;font-weight:700;cursor:pointer}
+.b-red{flex:1;padding:12px;border-radius:12px;border:1px solid var(--red);background:rgba(255,71,87,.15);color:var(--red);font-weight:700;cursor:pointer}
+.inp{width:100%;padding:12px;border-radius:12px;border:1px solid #333;background:var(--bg);color:#fff;font-size:14px;margin-bottom:8px}
 .toast{position:fixed;top:14px;left:14px;right:14px;background:#1c1c26;border:1px solid var(--acc);border-radius:14px;padding:13px 15px;font-size:13px;font-weight:700;z-index:500;box-shadow:0 10px 25px rgba(0,0,0,.7);transform:translateY(-150%);transition:transform .25s ease}
 .toast.show{transform:translateY(0)}
 .toast.err{border-color:var(--red);color:#ff8792}
 .toast.ok{border-color:var(--green);color:#7bed9f}
+
+@media (min-width: 768px) {
+  .tab { max-width: 1140px; margin: 0 auto; padding: 20px 24px 40px; }
+  .grid { grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .cases-list { grid-template-columns: repeat(4, 1fr); }
+  .nft-grid { grid-template-columns: repeat(6, 1fr); }
+}
 </style>
 </head>
 <body>
@@ -69,77 +103,113 @@ body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:va
   <h2 style="color:var(--red)">ВЫ ЗАБЛОКИРОВАНЫ</h2>
   <p style="color:var(--hint);font-size:14px">Доступ закрыт администратором.</p>
 </div>
-<div class="top">
-  <div class="bal"><span id="sc">100</span> GRAM</div>
-  <div>
-    <span class="badge">🛡️ <span id="sh">0</span></span>
-    <span class="badge">🎟️ <span id="cp">0</span></span>
-    <span class="badge">⚙️ <span id="pt">0</span>/5</span>
+
+<div class="top-header">
+  <div class="brand-box">
+    <span>LudEn</span>
+    <span class="online-dot"></span>
+    <span class="online-cnt" id="onlineCnt">412</span>
+  </div>
+  <div class="top-right">
+    <div class="bal-pill" onclick="tapBal()">
+      <span class="gem-ico">💎</span>
+      <span id="sc">100</span>
+    </div>
+    <button class="dep-btn" onclick="notify('Пополнение GRAM скоро откроется!','ok')">Пополнить</button>
+    <div class="user-ava" id="topAva" onclick="swTab('prof')">👤</div>
   </div>
 </div>
-<div class="tab on" id="t-cas">
-  <div class="arena">
-    <div style="font-weight:800;font-size:16px">📦 NFT-Кейс «Сезонный»</div>
-    <div class="win" id="wBox">
-      <div id="rVis" style="font-size:44px">🎁</div>
-      <div style="font-size:12px;font-weight:700;margin-top:4px" id="rLbl">Готов к открытию</div>
-    </div>
-    <div style="font-size:13px;color:var(--hint);margin-bottom:12px" id="st">Выбей редкие NFT-гифты!</div>
-    <button class="btn" id="cBtn" onclick="openCase()">ОТКРЫТЬ КЕЙС (-15 GRAM)</button>
-  </div>
-  <div class="sec-t">Режимы вселенной</div>
+
+<div class="tab on" id="t-games">
+  <div class="sec-t" style="margin-top:4px">Режимы вселенной</div>
   <div class="grid" id="gGrid"></div>
 </div>
+
+<div class="tab" id="t-cases">
+  <div class="case-arena">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b id="curCaseName" style="font-size:16px">🎁 Ежедневный кейс</b>
+      <span style="font-size:12px;color:var(--hint)" id="curCaseSub">Раз в 24 часа</span>
+    </div>
+    <div class="cs-track-wrap">
+      <div class="cs-pointer"></div>
+      <div class="cs-tape" id="csTape"></div>
+    </div>
+    <button class="btn" id="spinCaseBtn" onclick="startCaseSpin()">ОТКРЫТЬ БЕСПЛАТНО</button>
+  </div>
+  <div class="sec-t">Доступные кейсы</div>
+  <div class="cases-list" id="casesList"></div>
+</div>
+
 <div class="tab" id="t-npc"><div id="nList"></div></div>
+
 <div class="tab" id="t-top">
-  <div class="sec-t">🏆 Топ игроков по обороту GRAM</div>
+  <div class="sec-t" style="margin-top:4px">🏆 Топ игроков по обороту GRAM</div>
   <div id="lbList">Загрузка топа...</div>
 </div>
+
 <div class="tab" id="t-prof">
   <div class="stat-card" style="display:flex;align-items:center;gap:12px">
-    <div class="ava">👤</div>
+    <div class="ava" id="pAva">👤</div>
     <div>
-      <div style="font-weight:800;font-size:16px" id="pName">Загрузка...</div>
+      <div style="font-weight:800;font-size:16px" id="pName">Игрок</div>
       <div style="font-size:12px;color:var(--hint)" id="pId">ID: ...</div>
     </div>
   </div>
+
   <div class="row">
     <button class="btn" style="background:var(--green);color:#000" onclick="notify('Пополнение GRAM скоро откроется!','ok')">➕ Пополнить</button>
     <button class="b2" onclick="notify('Вывод доступен от 1000 GRAM','err')">➖ Вывести</button>
   </div>
+
   <div class="sec-t">👥 Реферальная система (+5 GRAM обоим и 10% с игр)</div>
   <div class="stat-card">
-    <div style="font-size:13px;color:var(--hint);margin-bottom:8px">Ты и твой друг получите по <b>+5 GRAM</b> сразу, а тебе будет капать <b>10%</b> с каждой его игры!</div>
+    <div style="font-size:13px;color:var(--hint);margin-bottom:8px">Ты и друг получите по <b>+5 GRAM</b> сразу + <b>10%</b> с каждой его игры!</div>
     <div style="font-size:13px;margin-bottom:10px">Заработано с рефералов: <b style="color:var(--gold)" id="refEarn">0 GRAM</b></div>
     <div class="row" style="margin:0">
       <button class="btn" onclick="shareRef()">📤 Пригласить друга</button>
       <button class="b2" style="flex:0.6" onclick="copyRef()">📋 Копия</button>
     </div>
   </div>
-  <div class="sec-t">Статистика</div>
+
+  <div class="sec-t">Статистика и баффы</div>
   <div class="stat-card">
     <div class="stat-row"><span style="color:var(--hint)">Общий оборот:</span><b id="stTurn">0 GRAM</b></div>
     <div class="stat-row"><span style="color:var(--hint)">Лучший выигрыш:</span><b id="stBest" style="color:var(--gold)">0 GRAM</b></div>
-    <div class="stat-row"><span style="color:var(--hint)">Открыто кейсов:</span><b id="stCases">0</b></div>
-  </div>
-  <div class="sec-t">Баффы и купоны</div>
-  <div class="stat-card">
     <div class="stat-row"><span>🛡️ Щиты Котости:</span><b id="invSh">0 шт.</b></div>
     <div class="stat-row"><span>🎟️ Купоны Артура:</span><b id="invCp">0 шт.</b></div>
     <div class="stat-row"><span>⚙️ Детали Сварщика:</span><b id="invPt">0 / 5</b></div>
   </div>
-  <div class="sec-t">🎒 Инвентарь NFT (нажми чтобы продать)</div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px">
+    <span class="sec-t" style="margin:0">🎒 Инвентарь NFT</span>
+    <button id="sellAllBtn" style="background:rgba(255,71,87,.18);color:var(--red);border:1px solid var(--red);border-radius:10px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;display:none" onclick="askSellAll()">Продать всё</button>
+  </div>
   <div class="stat-card">
-    <div id="nftEmpty" style="font-size:13px;color:var(--hint);text-align:center">Пока пусто. Открой кейс!</div>
+    <div id="nftEmpty" style="font-size:13px;color:var(--hint);text-align:center">Инвентарь пуст. Открой кейс!</div>
     <div class="nft-grid" id="nftGrid"></div>
   </div>
+
   <div class="sec-t">Промокод</div>
   <div class="row">
     <input type="text" class="inp" id="promoInp" placeholder="Введи промокод (напр. LUDEN)" style="margin:0">
     <button class="btn" style="width:auto;padding:0 18px" onclick="usePromo()">ОК</button>
   </div>
+
   <button class="btn" id="adminOpenBtn" style="display:none;margin-top:16px;background:linear-gradient(135deg,#ff4757,#ff6b81)" onclick="document.getElementById('aMod').classList.add('on')">👑 Панель Администратора</button>
 </div>
+
+<div class="bottom-dock">
+  <div class="snow-cap"></div>
+  <div class="nav-pill">
+    <div class="nav-tab on" id="nav-games" onclick="swTab('games')">Игры</div>
+    <div class="nav-tab" id="nav-cases" onclick="swTab('cases')">Кейсы</div>
+    <div class="nav-tab" id="nav-npc" onclick="swTab('npc')">Задания</div>
+    <div class="nav-tab" id="nav-top" onclick="swTab('top')">Топ</div>
+  </div>
+</div>
+
+<!-- МОДАЛКИ -->
 <div class="modal" id="dMod">
   <div class="box">
     <div style="display:flex;align-items:center;gap:12px">
@@ -154,6 +224,18 @@ body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:va
     </div>
   </div>
 </div>
+
+<div class="modal" id="sellConfirmMod">
+  <div class="box" style="text-align:center">
+    <h3 style="margin:0 0 8px" id="sellConfirmTitle">Продать подарок?</h3>
+    <p style="color:var(--hint);font-size:14px;margin-bottom:16px" id="sellConfirmText"></p>
+    <div class="row">
+      <button class="b2" onclick="cMod('sellConfirmMod')">Отмена</button>
+      <button class="btn" style="background:var(--gold);color:#000" id="sellConfirmBtn">Да, продать</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="aMod">
   <div class="box">
     <h3 style="margin:0 0 10px">👑 Админ-панель LudEn</h3>
@@ -171,99 +253,129 @@ body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);color:va
       <button class="b-red" onclick="aBan(true)">🔨 Забанить</button>
       <button class="b2" onclick="aBan(false)">✅ Разбанить</button>
     </div>
-    <button class="btn" style="margin-top:8px" onclick="cMod('aMod')">Закрыть</button>
+
+    <div class="sec-t">Создать промокод</div>
+    <input type="text" class="inp" id="newPromoCode" placeholder="Код (например: MELL2026)">
+    <div class="row">
+      <input type="number" class="inp" id="newPromoReward" placeholder="Награда GRAM" value="100" style="margin:0">
+      <input type="number" class="inp" id="newPromoUses" placeholder="Кол-во активаций" value="10" style="margin:0">
+    </div>
+    <button class="btn" style="margin-top:8px;background:var(--green);color:#000" onclick="createAdminPromo()">➕ Создать промокод</button>
+
+    <button class="btn" style="margin-top:12px" onclick="cMod('aMod')">Закрыть админку</button>
   </div>
-</div>
-<div class="nav">
-  <div class="nit on" onclick="swTab('cas',this)">🎰<br>Казик</div>
-  <div class="nit" onclick="swTab('npc',this)">🗣️<br>Персонажи</div>
-  <div class="nit" onclick="swTab('top',this)">🏆<br>Топ</div>
-  <div class="nit" onclick="swTab('prof',this)">👤<br>Профиль</div>
 </div>
 <script>
 const ADMIN_ID = 5095630797;
 const BOT_USERNAME = 'LudEn5Bot';
 const SB_URL = 'https://' + 'bzhnrnkrsijvozxppejr.supabase.co';
 const SB_KEY = 'sb_publishable_PplceRIxn1UE7wYT-1Q2YQ_FRxNTuV4';
-let db = null;
-let currentUser = { id: ADMIN_ID, username: '', first_name: 'Админ' };
+
+let currentUser = { id: ADMIN_ID, username: '', first_name: 'Админ', photo_url: '' };
 let st = {
   balance: 100, turnover: 0, best_win: 0, cases_opened: 0,
-  shields: 0, coupons: 0, parts: 0, fog_hp: 1000,
+  shields: 0, coupons: 0, parts: 0, fog_hp: 1000, last_free_case: 0,
   inv: [], unl: { cases: true, kotost: false, artur: false, fog: false, misterp: false, svarshik: false },
   referrer_id: null, ref_earned: 0, is_banned: false
 };
+
+async function sbReq(path, method = 'GET', body = null) {
+  const res = await fetch(SB_URL + '/rest/v1/' + path, {
+    method,
+    headers: {
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation'
+    },
+    body: body ? JSON.stringify(body) : null
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
 
 window.addEventListener('load', async () => {
   const tg = window.Telegram && window.Telegram.WebApp;
   let startParam = '';
   if (tg) {
-    tg.ready(); tg.expand();
+    tg.ready();
+    tg.expand();
+    if (typeof tg.requestFullscreen === 'function') tg.requestFullscreen();
     if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
       const u = tg.initDataUnsafe.user;
-      currentUser = { id: u.id, username: u.username || '', first_name: u.first_name || 'Игрок' };
+      currentUser = { id: u.id, username: u.username || '', first_name: u.first_name || 'Игрок', photo_url: u.photo_url || '' };
     }
     startParam = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
   }
 
+  const localData = localStorage.getItem('ludSave_v7_' + currentUser.id);
+  if (localData) st = { ...st, ...JSON.parse(localData) };
+
+  if (currentUser.photo_url) {
+    document.getElementById('topAva').innerHTML = `<img src="${currentUser.photo_url}">`;
+    document.getElementById('pAva').innerHTML = `<img src="${currentUser.photo_url}">`;
+  }
   document.getElementById('pName').innerText = currentUser.first_name + (currentUser.username ? ' (@' + currentUser.username + ')' : '');
   document.getElementById('pId').innerText = 'ID: ' + currentUser.id;
   if (currentUser.id === ADMIN_ID) document.getElementById('adminOpenBtn').style.display = 'block';
 
-  if (window.supabase) {
-    db = window.supabase.createClient(SB_URL, SB_KEY);
-    await initPlayer(startParam);
-    loadLeaderboard();
-  }
+  renderTapePreview();
   ui();
+
+  try {
+    const rows = await sbReq('players?id=eq.' + currentUser.id);
+    if (rows && rows.length > 0) {
+      const savedTimer = st.last_free_case || 0;
+      st = { ...st, ...rows[0], last_free_case: savedTimer };
+      localStorage.setItem('ludSave_v7_' + currentUser.id, JSON.stringify(st));
+      await sbReq('players?id=eq.' + currentUser.id, 'PATCH', { username: currentUser.username, first_name: currentUser.first_name });
+    } else {
+      let refId = null;
+      if (startParam.startsWith('ref_')) {
+        const parsed = parseInt(startParam.replace('ref_', ''));
+        if (parsed && parsed !== currentUser.id) refId = parsed;
+      }
+      if (refId) {
+        st.balance = Number(st.balance) + 5;
+        st.referrer_id = refId;
+        const refRows = await sbReq('players?id=eq.' + refId);
+        if (refRows && refRows.length > 0) {
+          await sbReq('players?id=eq.' + refId, 'PATCH', {
+            balance: Number(refRows[0].balance) + 5,
+            ref_earned: Number(refRows[0].ref_earned || 0) + 5
+          });
+        }
+        notify('Бонус по реф-ссылке: +5 GRAM!', 'ok');
+      }
+      const { last_free_case, ...dbPayload } = st;
+      await sbReq('players', 'POST', [{ id: currentUser.id, username: currentUser.username, first_name: currentUser.first_name, ...dbPayload }]);
+    }
+    ui();
+    loadLeaderboard();
+  } catch (e) {}
 });
 
-async function initPlayer(startParam) {
-  const { data } = await db.from('players').select('*').eq('id', currentUser.id).single();
-  if (data) {
-    st = data;
-    await db.from('players').update({ username: currentUser.username, first_name: currentUser.first_name }).eq('id', currentUser.id);
-  } else {
-    let refId = null;
-    if (startParam.startsWith('ref_')) {
-      const parsed = parseInt(startParam.replace('ref_', ''));
-      if (parsed && parsed !== currentUser.id) refId = parsed;
-    }
-    if (refId) {
-      st.balance = 105; // +5 GRAM приглашённому
-      st.referrer_id = refId;
-      const { data: refUser } = await db.from('players').select('balance,ref_earned').eq('id', refId).single();
-      if (refUser) {
-        await db.from('players').update({
-          balance: Number(refUser.balance) + 5,
-          ref_earned: Number(refUser.ref_earned || 0) + 5
-        }).eq('id', refId);
-      }
-      notify('Бонус по реф-ссылке: +5 GRAM!', 'ok');
-    }
-    await db.from('players').insert([{ id: currentUser.id, username: currentUser.username, first_name: currentUser.first_name, ...st }]);
-  }
-}
-
 async function syncSave() {
+  localStorage.setItem('ludSave_v7_' + currentUser.id, JSON.stringify(st));
   ui();
-  if (db) {
-    await db.from('players').update({
+  try {
+    await sbReq('players?id=eq.' + currentUser.id, 'PATCH', {
       balance: st.balance, turnover: st.turnover, best_win: st.best_win,
       cases_opened: st.cases_opened, shields: st.shields, coupons: st.coupons,
       parts: st.parts, fog_hp: st.fog_hp, inv: st.inv, unl: st.unl, is_banned: st.is_banned
-    }).eq('id', currentUser.id);
-  }
+    });
+  } catch (e) {}
 }
 
 async function loadLeaderboard() {
-  if (!db) return;
-  const { data } = await db.from('players').select('id,first_name,username,turnover').order('turnover', { ascending: false }).limit(20);
-  if (data) {
+  try {
+    const data = await sbReq('players?select=id,first_name,username,turnover&order=turnover.desc&limit=20');
     document.getElementById('lbList').innerHTML = data.map((r, idx) => {
       const name = r.first_name || r.username || ('ID ' + r.id);
-      return '<div class="lb-item ' + (r.id === currentUser.id ? 'lb-me' : '') + '"><div><b>#' + (idx + 1) + '</b> ' + name + '</div><div style="font-weight:800;color:var(--gold)">' + Number(r.turnover).toFixed(0) + ' GRAM</div></div>';
+      return `<div class="lb-item ${r.id === currentUser.id ? 'lb-me' : ''}"><div><b>#${idx + 1}</b> ${name}</div><div style="font-weight:800;color:var(--gold)">${Number(r.turnover).toFixed(0)} GRAM</div></div>`;
     }).join('');
+  } catch (e) {
+    document.getElementById('lbList').innerHTML = '<div style="color:#ff4757;font-size:12px">Ошибка топа: ' + e.message + '</div>';
   }
 }
 
@@ -275,6 +387,14 @@ function notify(msg, type = '') {
 }
 function cMod(id) { document.getElementById(id).classList.remove('on'); }
 
+let balTaps = 0, balTmr = null;
+function tapBal() {
+  balTaps++; clearTimeout(balTmr); balTmr = setTimeout(() => balTaps = 0, 1500);
+  if (balTaps >= 5 && currentUser.id === ADMIN_ID) {
+    balTaps = 0; document.getElementById('aMod').classList.add('on');
+  }
+}
+
 function getRefLink() { return 'https://t.me' + '/' + BOT_USERNAME + '?startapp=ref_' + currentUser.id; }
 function copyRef() { navigator.clipboard.writeText(getRefLink()); notify('Реф-ссылка скопирована!', 'ok'); }
 function shareRef() {
@@ -283,15 +403,13 @@ function shareRef() {
   if (tg) tg.openTelegramLink(url); else copyRef();
 }
 
-// АДМИН-ФУНКЦИИ (Работают по ID и @username в реальной базе!)
 async function findTargetUser(raw) {
   if (!raw || raw == currentUser.id) return { id: currentUser.id, data: st };
   const clean = raw.replace('@', '');
-  const query = /^\d+$/.test(clean) ? db.from('players').select('*').eq('id', parseInt(clean)).single() : db.from('players').select('*').ilike('username', clean).single();
-  const { data } = await query;
-  return data ? { id: data.id, data } : null;
+  const path = /^\d+$/.test(clean) ? ('players?id=eq.' + clean) : ('players?username=ilike.' + clean);
+  const rows = await sbReq(path);
+  return (rows && rows.length > 0) ? { id: rows[0].id, data: rows[0] } : null;
 }
-
 async function aCoin(s) {
   const raw = document.getElementById('aTarget').value.trim();
   const v = parseFloat(document.getElementById('aAmt').value) || 0;
@@ -299,44 +417,211 @@ async function aCoin(s) {
   if (!target) { notify('Игрок не найден в базе!', 'err'); return; }
   const newBal = Math.max(0, Number(target.data.balance) + v * s);
   if (target.id === currentUser.id) { st.balance = newBal; await syncSave(); }
-  else { await db.from('players').update({ balance: newBal }).eq('id', target.id); }
-  notify(`Баланс игрока ${target.data.first_name || target.id}: ${newBal} GRAM`, 'ok');
+  else { await sbReq('players?id=eq.' + target.id, 'PATCH', { balance: newBal }); }
+  notify(`Баланс ${target.data.first_name || target.id}: ${newBal} GRAM`, 'ok');
 }
-
 async function aBan(status) {
   const raw = document.getElementById('aTarget').value.trim();
   const target = await findTargetUser(raw);
   if (!target) { notify('Игрок не найден!', 'err'); return; }
   if (target.id === currentUser.id) { st.is_banned = status; await syncSave(); }
-  else { await db.from('players').update({ is_banned: status }).eq('id', target.id); }
+  else { await sbReq('players?id=eq.' + target.id, 'PATCH', { is_banned: status }); }
   notify(status ? 'Игрок забанен!' : 'Игрок разбанен!', status ? 'err' : 'ok');
 }
 
-function usePromo() {
+async function createAdminPromo() {
+  const code = document.getElementById('newPromoCode').value.trim().toUpperCase();
+  const reward = parseFloat(document.getElementById('newPromoReward').value) || 0;
+  const uses = parseInt(document.getElementById('newPromoUses').value) || 1;
+  if (!code || reward <= 0) { notify('Введи код и награду!', 'err'); return; }
+  try {
+    await sbReq('promos', 'POST', [{ code, reward, uses_left: uses }]);
+    document.getElementById('newPromoCode').value = '';
+    notify(`Промокод ${code} на ${reward} GRAM (${uses} актов) создан!`, 'ok');
+  } catch (e) {
+    notify('Ошибка создания (возможно, код уже есть)', 'err');
+  }
+}
+
+async function usePromo() {
   const code = document.getElementById('promoInp').value.trim().toUpperCase();
   if (!code) return;
   const used = JSON.parse(localStorage.getItem('usedPromos_' + currentUser.id) || '[]');
-  if (used.includes(code)) { notify('Промокод уже активирован!', 'err'); return; }
-  if (code === 'LUDEN' || code === 'GRAM') {
+  if (used.includes(code)) { notify('Ты уже вводил этот промокод!', 'err'); return; }
+  if (code === 'LUDEN') {
     used.push(code); localStorage.setItem('usedPromos_' + currentUser.id, JSON.stringify(used));
-    st.balance = Number(st.balance) + 100; st.coupons++; syncSave();
+    st.balance = Number(st.balance) + 100; await syncSave();
     document.getElementById('promoInp').value = '';
-    notify('Промокод активирован! +100 GRAM и +1 Купон 🎟️', 'ok');
-  } else notify('Неверный промокод!', 'err');
+    notify('Промокод LUDEN активирован: +100 GRAM!', 'ok');
+    return;
+  }
+  try {
+    const rows = await sbReq('promos?code=eq.' + code);
+    if (!rows || rows.length === 0 || rows[0].uses_left <= 0) {
+      notify('Промокод не найден или закончился!', 'err'); return;
+    }
+    const p = rows[0];
+    await sbReq('promos?code=eq.' + code, 'PATCH', { uses_left: p.uses_left - 1 });
+    used.push(code); localStorage.setItem('usedPromos_' + currentUser.id, JSON.stringify(used));
+    st.balance = Number(st.balance) + Number(p.reward);
+    await syncSave();
+    document.getElementById('promoInp').value = '';
+    notify(`Промокод ${code} активирован: +${p.reward} GRAM!`, 'ok');
+  } catch (e) {
+    notify('Ошибка проверки промокода', 'err');
+  }
 }
 
-const nftDrops = [
-  { name: 'B-Day Candle', img: 'img/NFT/B-Day Candle.webp', price: 8, c: '' },
-  { name: 'Lol Pop', img: 'img/NFT/Lol Pop.webp', price: 12, c: '' },
-  { name: 'Snoop Dogg', img: 'img/NFT/Snoop Dogg.webp', price: 25, c: 'rare' },
-  { name: 'Low Rider', img: 'img/NFT/Low Rider.webp', price: 40, c: 'rare' },
-  { name: 'Diamond Ring', img: 'img/NFT/Diamond Ring.webp', price: 65, c: 'rare' },
-  { name: 'Astral Shard', img: 'img/NFT/Astral Shard.webp', price: 110, c: 'leg' },
-  { name: 'Plush Pepe', img: 'img/NFT/Plush Pepe.webp', price: 250, c: 'leg' }
+const nftPool = {
+  candle: { name: 'B-Day Candle', img: 'img/NFT/B-Day Candle.webp', price: 5, c: '' },
+  lolpop: { name: 'Lol Pop', img: 'img/NFT/Lol Pop.webp', price: 12, c: '' },
+  snoop:  { name: 'Snoop Dogg', img: 'img/NFT/Snoop Dogg.webp', price: 35, c: 'rare' },
+  rider:  { name: 'Low Rider', img: 'img/NFT/Low Rider.webp', price: 90, c: 'rare' },
+  ring:   { name: 'Diamond Ring', img: 'img/NFT/Diamond Ring.webp', price: 220, c: 'rare' },
+  shard:  { name: 'Astral Shard', img: 'img/NFT/Astral Shard.webp', price: 650, c: 'leg' },
+  pepe:   { name: 'Plush Pepe', img: 'img/NFT/Plush Pepe.webp', price: 4500, c: 'leg' }
+};
+
+const caseTypes = [  { id: 'free', name: '🎁 Ежедневный', price: 0, sub: 'Бесплатно раз в 24ч',
+    items: [{ item: nftPool.candle, w: 65 }, { item: nftPool.lolpop, w: 30 }, { item: nftPool.snoop, w: 5 }] },
+  { id: 'bomj', name: '📦 Стартовый', price: 20, sub: 'Шанс на Snoop Dogg',
+    items: [{ item: nftPool.candle, w: 45 }, { item: nftPool.lolpop, w: 35 }, { item: nftPool.snoop, w: 17 }, { item: nftPool.rider, w: 3 }] },
+  { id: 'season', name: '💎 Сезонный', price: 90, sub: 'Редкие гифты и Shard',
+    items: [{ item: nftPool.lolpop, w: 35 }, { item: nftPool.snoop, w: 35 }, { item: nftPool.rider, w: 20 }, { item: nftPool.ring, w: 8 }, { item: nftPool.shard, w: 1.8 }, { item: nftPool.pepe, w: 0.2 }] },
+  { id: 'pepe', name: '🐸 Охота на Пепе', price: 450, sub: 'Максимальный шанс на Pepe!',
+    items: [{ item: nftPool.rider, w: 45 }, { item: nftPool.ring, w: 35 }, { item: nftPool.shard, w: 16 }, { item: nftPool.pepe, w: 4 }] }
 ];
 
+let selectedCaseId = 'free';
+let isSpinning = false;
+
+function selectCase(id) {
+  if (isSpinning) return;
+  selectedCaseId = id; renderTapePreview(); ui();
+}
+
+function pickWeighted(items, boostCoupon = false) {
+  let list = items.map(x => ({ ...x }));
+  if (boostCoupon && list.length > 1) {
+    list[0].w = Math.max(5, list[0].w * 0.4);
+    list[list.length - 1].w *= 2.5;
+  }
+  const total = list.reduce((acc, x) => acc + x.w, 0);
+  let r = Math.random() * total;
+  for (let x of list) { if (r < x.w) return x.item; r -= x.w; }
+  return list[0].item;
+}
+
+function renderTapePreview() {
+  const c = caseTypes.find(x => x.id === selectedCaseId);
+  const tape = document.getElementById('csTape');
+  tape.style.transition = 'none'; tape.style.transform = 'translateX(0px)';
+  let html = '';
+  for (let i = 0; i < 15; i++) {
+    const it = c.items[i % c.items.length].item;
+    html += `<div class="cs-item ${it.c}"><img src="${it.img}"><span>${it.name}</span></div>`;
+  }
+  tape.innerHTML = html;
+}
+
+async function startCaseSpin() {
+  if (isSpinning) return;
+  const c = caseTypes.find(x => x.id === selectedCaseId);
+
+  if (c.id === 'free') {
+    const left = 86400000 - (Date.now() - (st.last_free_case || 0));
+    if (left > 0) { notify(`Бесплатный кейс через ${Math.ceil(left / 3600000)} ч.`, 'err'); return; }
+    st.last_free_case = Date.now();
+  } else {
+    if (Number(st.balance) < c.price) { notify(`Не хватает GRAM! Нужно ${c.price} GRAM`, 'err'); return; }
+    st.balance = Number(st.balance) - c.price;
+    st.turnover = Number(st.turnover) + c.price;
+    if (st.referrer_id) {
+      try {
+        const refRows = await sbReq('players?id=eq.' + st.referrer_id);
+        if (refRows && refRows.length > 0) {
+          const bonus = Number((c.price * 0.1).toFixed(2));
+          await sbReq('players?id=eq.' + st.referrer_id, 'PATCH', {
+            balance: Number(refRows[0].balance) + bonus, ref_earned: Number(refRows[0].ref_earned || 0) + bonus
+          });
+        }
+      } catch (e) {}
+    }
+  }
+
+  st.cases_opened++;
+  const usedCoupon = (c.id !== 'free' && st.coupons > 0);
+  if (usedCoupon) st.coupons--;
+  await syncSave();
+
+  isSpinning = true;
+  document.getElementById('spinCaseBtn').disabled = true;
+
+  const winIdx = 36;
+  const winItem = pickWeighted(c.items, usedCoupon);
+  const tape = document.getElementById('csTape');
+  let html = '';
+  for (let i = 0; i < 45; i++) {
+    const it = (i === winIdx) ? winItem : pickWeighted(c.items, false);
+    html += `<div class="cs-item ${it.c}"><img src="${it.img}"><span>${it.name}</span></div>`;
+  }
+
+  tape.style.transition = 'none'; tape.style.transform = 'translateX(0px)'; tape.innerHTML = html;
+  const jitter = Math.floor(Math.random() * 44) - 22;
+  const targetOffset = (winIdx * 96) + 44 + jitter;
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      tape.style.transition = 'transform 4.4s cubic-bezier(0.12, 0.85, 0.22, 1)';
+      tape.style.transform = `translateX(-${targetOffset}px)`;
+    });
+  });
+
+  setTimeout(async () => {
+    isSpinning = false;
+    st.inv.unshift(winItem);
+    if (winItem.price > st.best_win) st.best_win = winItem.price;
+    if (c.price > 0 && winItem.price < c.price && st.shields > 0) {
+      st.shields--; st.balance = Number(st.balance) + c.price;
+      notify(`🛡️ Щит Котости вернул ${c.price} GRAM!`, 'ok');
+    } else {
+      notify(`🎉 Выпал подарок: ${winItem.name} (${winItem.price} GRAM)!`, 'ok');
+    }
+    await syncSave();
+  }, 4550);
+}
+
+function askSellOne(idx) {
+  const item = st.inv[idx];
+  if (!item) return;
+  document.getElementById('sellConfirmTitle').innerText = 'Продать подарок?';
+  document.getElementById('sellConfirmText').innerHTML = `Вы уверены, что хотите продать <b>${item.name}</b> за <b>${item.price} GRAM</b>?`;
+  document.getElementById('sellConfirmBtn').onclick = async () => {
+    cMod('sellConfirmMod');
+    st.inv.splice(idx, 1);
+    st.balance = Number(st.balance) + item.price;
+    await syncSave();
+    notify(`Продано: ${item.name} (+${item.price} GRAM)`, 'ok');
+  };
+  document.getElementById('sellConfirmMod').classList.add('on');
+}
+
+function askSellAll() {
+  if (!st.inv || st.inv.length === 0) return;
+  const total = st.inv.reduce((s, x) => s + x.price, 0);
+  document.getElementById('sellConfirmTitle').innerText = 'Продать все подарки?';
+  document.getElementById('sellConfirmText').innerHTML = `Вы уверены, что хотите продать весь инвентарь (<b>${st.inv.length} шт.</b>) за <b>${total} GRAM</b>?`;
+  document.getElementById('sellConfirmBtn').onclick = async () => {
+    cMod('sellConfirmMod');
+    st.inv = [];
+    st.balance = Number(st.balance) + total;
+    await syncSave();
+    notify(`Весь инвентарь продан за +${total} GRAM!`, 'ok');
+  };
+  document.getElementById('sellConfirmMod').classList.add('on');
+}
 const games = [
-  { id: 'cases', n: 'NFT-Кейс', i: '📦', o: 'Доступно сразу', k: 'cases' },
+  { id: 'cases', n: 'NFT-Кейсы', i: '📦', o: 'Доступно сразу', k: 'cases' },
   { id: 'pick', n: 'Кирка', i: '⛏️', o: 'Откроет Котость', k: 'kotost' },
   { id: 'balls', n: 'Шары (PVP)', i: '🎱', o: 'Откроет Котость', k: 'kotost' },
   { id: 'bj', n: 'Блэкджек', i: '🃏', o: 'Откроет Артур', k: 'artur' },
@@ -349,7 +634,8 @@ const games = [
   { id: 'plink', n: 'Плинко', i: '🔴', o: 'Откроет Сварщик', k: 'svarshik' }
 ];
 
-const npcs = [  { id: 'kotost', n: 'Котость', r: 'Кирка и Шары (PVP) • Щиты', a: '<img src="img/персонажи/kot.jpg">',
+const npcs = [
+  { id: 'kotost', n: 'Котость', r: 'Кирка и Шары (PVP) • Щиты', a: '<img src="img/персонажи/kot.jpg">',
     sp: '«Мяу... Открой 3 кейса — открою Кирку, Шары и дам Щит защиты.»',
     tq: 'Открыть 3 кейса', rw: 'Игры Котости + 1 Щит 🛡️',
     ok: () => st.cases_opened >= 3 && !st.unl.kotost,
@@ -383,104 +669,58 @@ const npcs = [  { id: 'kotost', n: 'Котость', r: 'Кирка и Шары 
 function ui() {
   document.getElementById('banSc').classList.toggle('on', !!st.is_banned);
   document.getElementById('sc').innerText = Number(st.balance).toFixed(1).replace('.0', '');
-  document.getElementById('sh').innerText = st.shields;
-  document.getElementById('cp').innerText = st.coupons;
-  document.getElementById('pt').innerText = st.parts;
   document.getElementById('refEarn').innerText = Number(st.ref_earned || 0).toFixed(1) + ' GRAM';
   document.getElementById('stTurn').innerText = Number(st.turnover).toFixed(0) + ' GRAM';
   document.getElementById('stBest').innerText = Number(st.best_win).toFixed(0) + ' GRAM';
-  document.getElementById('stCases').innerText = st.cases_opened;
   document.getElementById('invSh').innerText = st.shields + ' шт.';
   document.getElementById('invCp').innerText = st.coupons + ' шт.';
   document.getElementById('invPt').innerText = st.parts + ' / 5';
 
-  const nGrid = document.getElementById('nftGrid');
-  document.getElementById('nftEmpty').style.display = (st.inv && st.inv.length) ? 'none' : 'block';
-  nGrid.innerHTML = (st.inv || []).map((item, idx) => '<div class="nft-item" onclick="sellNft(' + idx + ')"><img src="' + item.img + '"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis">' + item.name + '</div><div style="color:var(--gold);font-weight:800">+' + item.price + ' GRAM</div></div>').join('');
+  const curC = caseTypes.find(x => x.id === selectedCaseId);
+  document.getElementById('curCaseName').innerText = curC.name;
+  document.getElementById('curCaseSub').innerText = curC.sub;
+  const spinBtn = document.getElementById('spinCaseBtn');
+  if (!isSpinning) {
+    if (curC.id === 'free') {
+      const left = 86400000 - (Date.now() - (st.last_free_case || 0));
+      if (left > 0) {
+        spinBtn.innerText = `ДОСТУПНО ЧЕРЕЗ ${Math.floor(left / 3600000)}Ч ${Math.floor((left % 3600000) / 60000)}М`;
+        spinBtn.disabled = true;
+      } else { spinBtn.innerText = 'ОТКРЫТЬ БЕСПЛАТНО (24Ч)'; spinBtn.disabled = false; }
+    } else { spinBtn.innerText = `ОТКРЫТЬ ЗА ${curC.price} GRAM`; spinBtn.disabled = false; }
+  }
+
+  document.getElementById('casesList').innerHTML = caseTypes.map(c => `<div class="case-card ${c.id === selectedCaseId ? 'sel' : ''}" onclick="selectCase('${c.id}')"><div style="font-weight:800;font-size:14px">${c.name}</div><div style="font-size:11px;color:var(--hint);margin-top:3px">${c.sub}</div><div class="case-price">${c.price === 0 ? 'БЕСПЛАТНО' : c.price + ' GRAM'}</div></div>`).join('');
+
+  const hasInv = st.inv && st.inv.length > 0;
+  document.getElementById('nftEmpty').style.display = hasInv ? 'none' : 'block';
+  document.getElementById('sellAllBtn').style.display = hasInv ? 'block' : 'none';
+  document.getElementById('nftGrid').innerHTML = (st.inv || []).map((item, idx) => `<div class="nft-item"><img src="${item.img}"><div style="font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%">${item.name}</div><button class="sell-mini" onclick="askSellOne(${idx})">Продать ${item.price}</button></div>`).join('');
 
   document.getElementById('gGrid').innerHTML = games.map(g => {
     const u = st.unl[g.k];
-    return '<div class="tile ' + (u ? '' : 'lock') + '" onclick="selG(\'' + g.id + '\',\'' + g.n + '\',\'' + g.o + '\',' + u + ')">' + (u ? '' : '<div class="cross">✕</div>') + '<div style="font-size:28px;margin-bottom:4px">' + g.i + '</div><div style="font-size:13px;font-weight:800">' + g.n + '</div><div style="font-size:11px;color:var(--hint)">' + (u ? 'Открыто' : g.o) + '</div></div>';
+    return `<div class="tile ${u ? '' : 'lock'}" onclick="selG('${g.id}','${g.n}','${g.o}',${u})">${u ? '' : '<div class="cross">✕</div>'}<div style="font-size:28px;margin-bottom:4px">${g.i}</div><div style="font-size:13px;font-weight:800">${g.n}</div><div style="font-size:11px;color:var(--hint)">${u ? 'Открыто' : g.o}</div></div>`;
   }).join('');
 
-  document.getElementById('nList').innerHTML = npcs.map(n => '<div class="npc" onclick="openN(\'' + n.id + '\')"><div class="ava">' + n.a + '</div><div style="flex:1"><div style="font-weight:800;font-size:15px">' + n.n + '</div><div style="font-size:12px;color:var(--hint)">' + n.r + '</div><div style="font-size:12px;color:#a29bfe;font-weight:700;margin-top:3px">' + n.pr() + '</div>' + (n.id === 'fog' ? '<div class="hp"><div class="hp-f" style="width:' + (st.fog_hp / 10) + '%"></div></div>' : '') + '</div></div>').join('');
-}
-
-async function sellNft(idx) {
-  const item = st.inv[idx];
-  st.inv.splice(idx, 1);
-  st.balance = Number(st.balance) + item.price;
-  await syncSave();
-  notify('Продано: ' + item.name + ' за ' + item.price + ' GRAM', 'ok');
-}
-
-async function openCase() {
-  const btn = document.getElementById('cBtn'), stEl = document.getElementById('st'), wb = document.getElementById('wBox');
-  if (Number(st.balance) < 15) {
-    st.balance = Number(st.balance) + 50;
-    stEl.innerText = 'Пусто! Бонус +50 GRAM';
-    notify('Получен бонус +50 GRAM', 'ok');
-    await syncSave();
-    return;
-  }
-  st.balance = Number(st.balance) - 15;
-  st.cases_opened++;
-  st.turnover = Number(st.turnover) + 15;
-
-  if (db && st.referrer_id) {
-    const { data: refU } = await db.from('players').select('balance,ref_earned').eq('id', st.referrer_id).single();
-    if (refU) {
-      await db.from('players').update({
-        balance: Number(refU.balance) + 1.5,
-        ref_earned: Number(refU.ref_earned || 0) + 1.5
-      }).eq('id', st.referrer_id);
-    }
-  }
-
-  const cp = st.coupons > 0; if (cp) st.coupons--;
-  await syncSave();
-  btn.disabled = true; wb.className = 'win';
-  stEl.innerText = cp ? '🎟️ Купон Артура активен...' : 'Крутим NFT-кейс...';
-
-  let t = 0, iv = setInterval(async () => {
-    const r = nftDrops[Math.floor(Math.random() * nftDrops.length)];
-    document.getElementById('rVis').innerHTML = '<img src="' + r.img + '">';
-    document.getElementById('rLbl').innerText = r.name;
-    if (++t > 14) {
-      clearInterval(iv); const roll = Math.random();
-      let d;
-      if (cp || roll > 0.92) d = nftDrops[6];
-      else if (roll > 0.80) d = nftDrops[5];
-      else if (roll > 0.50) d = nftDrops[2 + Math.floor(Math.random() * 3)];
-      else d = nftDrops[Math.floor(Math.random() * 2)];
-      if (d.c) wb.classList.add(d.c);
-      document.getElementById('rVis').innerHTML = '<img src="' + d.img + '">';
-      document.getElementById('rLbl').innerText = d.name + ' (' + d.price + ' GRAM)';
-      st.inv.unshift(d);
-      if (d.price > st.best_win) st.best_win = d.price;
-      if (d.price < 15 && st.shields > 0) { st.shields--; st.balance = Number(st.balance) + 15; stEl.innerText = '🛡️ Щит Котости спас ставку!'; }
-      else stEl.innerText = 'Выпал NFT: ' + d.name + ' (в инвентаре!)';
-      btn.disabled = false;
-      await syncSave();
-    }
-  }, 75);
+  document.getElementById('nList').innerHTML = npcs.map(n => `<div class="npc" onclick="openN('${n.id}')"><div class="ava">${n.a}</div><div style="flex:1"><div style="font-weight:800;font-size:15px">${n.n}</div><div style="font-size:12px;color:var(--hint)">${n.r}</div><div style="font-size:12px;color:#a29bfe;font-weight:700;margin-top:3px">${n.pr()}</div>${n.id === 'fog' ? `<div class="hp"><div class="hp-f" style="width:${st.fog_hp / 10}%"></div></div>` : ''}</div></div>`).join('');
 }
 
 function selG(id, n, o, u) {
-  if (!u) { notify('❌ Игра «' + n + '» закрыта! (' + o + ')', 'err'); return; }
-  if (id !== 'cases') notify('✅ Режим «' + n + '» разблокирован!', 'ok');
+  if (!u) { notify(`❌ Игра «${n}» закрыта! (${o})`, 'err'); return; }
+  if (id === 'cases') { swTab('cases'); return; }
+  notify(`✅ Режим «${n}» разблокирован!`, 'ok');
 }
 
 function openN(id) {
   const n = npcs.find(x => x.id === id);
   document.getElementById('dAva').innerHTML = n.a; document.getElementById('dName').innerText = n.n;
   document.getElementById('dRole').innerText = n.r; document.getElementById('dTxt').innerText = n.sp;
-  document.getElementById('dQst').innerHTML = '<b>' + n.tq + '</b><br><span style="color:var(--hint)">' + n.rw + ' (' + n.pr() + ')</span>';
+  document.getElementById('dQst').innerHTML = `<b>${n.tq}</b><br><span style="color:var(--hint)">${n.rw} (${n.pr()})</span>`;
   const btns = document.getElementById('dBtns');
   if (n.isQuiz && !st.unl.misterp) {
-    btns.innerHTML = '<button class="b2" onclick="cMod(\'dMod\')">Уйти</button><button class="btn" style="flex:1" onclick="ansQuiz(true)">Номер сезона</button><button class="b2" style="flex:1" onclick="ansQuiz(false)">Мой баланс</button>';
+    btns.innerHTML = `<button class="b2" onclick="cMod('dMod')">Уйти</button><button class="btn" style="flex:1" onclick="ansQuiz(true)">Номер сезона</button><button class="b2" style="flex:1" onclick="ansQuiz(false)">Мой баланс</button>`;
   } else {
-    btns.innerHTML = '<button class="b2" onclick="cMod(\'dMod\')">Закрыть</button><button class="btn" style="flex:2" id="dAct">' + (n.ok() ? 'Выполнить / Открыть' : 'Недоступно') + '</button>';
+    btns.innerHTML = `<button class="b2" onclick="cMod('dMod')">Закрыть</button><button class="btn" style="flex:2" id="dAct">${n.ok() ? 'Выполнить / Открыть' : 'Недоступно'}</button>`;
     const b = document.getElementById('dAct'); b.disabled = !n.ok();
     b.onclick = async () => { n.cl(); await syncSave(); cMod('dMod'); };
   }
@@ -493,12 +733,16 @@ async function ansQuiz(right) {
   else notify('Мистер П.: «Неверно, баланс падает чаще. Подумай ещё.»', 'err');
 }
 
-function swTab(t, el) {
+function swTab(t) {
   document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
-  document.querySelectorAll('.nit').forEach(x => x.classList.remove('on'));
-  document.getElementById('t-' + t).classList.add('on'); el.classList.add('on');
+  document.querySelectorAll('.nav-tab').forEach(x => x.classList.remove('on'));
+  document.getElementById('t-' + t).classList.add('on');
+  const navBtn = document.getElementById('nav-' + t);
+  if (navBtn) navBtn.classList.add('on');
   if (t === 'top') loadLeaderboard();
 }
+
+renderTapePreview();
 ui();
 </script>
 </body>
