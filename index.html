@@ -18,8 +18,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,san
 .online-dot{width:8px;height:8px;border-radius:50%;background:#2ed573;box-shadow:0 0 10px #2ed573;animation:pulse 1.8s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 .pc-nav{display:none;align-items:center;gap:6px}
-.pc-tab{padding:8px 14px;border-radius:14px;font-size:13px;font-weight:800;color:var(--hint);cursor:pointer;transition:all .15s}
-.pc-tab:hover{color:#fff;background:rgba(255,255,255,.05)}
+.pc-tab{padding:8px 14px;border-radius:14px;font-size:13px;font-weight:800;color:var(--hint);cursor:pointer}
 .pc-tab.on{background:var(--card2);color:#fff;box-shadow:inset 0 0 0 1px rgba(124,105,239,.4)}
 .wallet-box{display:flex;align-items:center;background:var(--card);border:1px solid #2e334d;border-radius:22px;padding:3px 4px 3px 12px;gap:8px}
 .bal-trigger{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;cursor:pointer}
@@ -46,8 +45,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,san
 .btn{width:100%;padding:14px;font-size:15px;font-weight:800;border:none;border-radius:14px;background:linear-gradient(135deg,#8b78ff,#6c5ce7);color:#fff;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{position:relative;background:var(--card);border-radius:16px;padding:18px 10px;text-align:center;border:1px solid #2e334d;cursor:pointer;transition:transform .15s}
-.tile:hover{border-color:var(--acc);transform:translateY(-2px)}
+.tile{position:relative;background:var(--card);border-radius:16px;padding:18px 10px;text-align:center;border:1px solid #2e334d;cursor:pointer}
 .tile.lock{opacity:.6;border-color:#1f2336}
 .cross{position:absolute;top:8px;right:8px;color:var(--red);border:1px solid var(--red);width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .npc{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:14px;cursor:pointer}
