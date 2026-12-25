@@ -11,8 +11,6 @@
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
 .ban{position:fixed;inset:0;background:var(--bg);z-index:999;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
 .ban.on{display:flex}
-
-/* ШАПКА В СТИЛЕ RUBUP */
 .top-header{padding:calc(var(--tg-content-safe-area-inset-top,48px) + 6px) 16px 12px;display:flex;align-items:center;justify-content:space-between;background:rgba(15,17,26,.96);backdrop-filter:blur(12px);z-index:20;border-bottom:1px solid rgba(255,255,255,.06);width:100%;gap:10px}
 .brand-left{display:flex;align-items:center;gap:12px}
 .brand-logo{font-weight:900;font-size:21px;letter-spacing:-.5px}
@@ -23,18 +21,14 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,san
 .pc-tab{padding:8px 14px;border-radius:14px;font-size:13px;font-weight:800;color:var(--hint);cursor:pointer;transition:all .15s}
 .pc-tab:hover{color:#fff;background:rgba(255,255,255,.05)}
 .pc-tab.on{background:var(--card2);color:#fff;box-shadow:inset 0 0 0 1px rgba(124,105,239,.4)}
-
 .wallet-box{display:flex;align-items:center;background:var(--card);border:1px solid #2e334d;border-radius:22px;padding:3px 4px 3px 12px;gap:8px}
 .bal-trigger{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;cursor:pointer}
 .dep-btn{background:linear-gradient(135deg,#8b78ff,#6c5ce7);color:#fff;border:none;padding:7px 14px;border-radius:18px;font-weight:800;font-size:12px;cursor:pointer}
 .user-ava{width:36px;height:36px;border-radius:50%;background:var(--card2);border:2px solid #7c69ef;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0}
 .user-ava img{width:100%;height:100%;object-fit:cover}
-
 .tab{flex:1;overflow-y:auto;padding:14px 16px 115px;display:none;width:100%}
 .tab.on{display:block}
 .sec-t{font-size:12px;font-weight:800;color:var(--hint);margin:16px 0 10px;text-transform:uppercase;letter-spacing:.6px}
-
-/* РУЛЕТКА CS2 */
 .case-arena{background:var(--card);border-radius:22px;padding:18px;border:1px solid #2a2f47;margin-bottom:18px}
 .cs-track-wrap{position:relative;height:124px;background:#090b10;border-radius:16px;overflow:hidden;margin:14px 0;border:1px solid #2a2f47;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%)}
 .cs-pointer{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--gold);transform:translateX(-50%);z-index:10;box-shadow:0 0 14px var(--gold)}
@@ -49,8 +43,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,san
 .case-card{background:var(--card);border-radius:16px;padding:14px 10px;text-align:center;border:1px solid #2a2f47;cursor:pointer}
 .case-card.sel{border-color:var(--acc);background:rgba(124,105,239,.15)}
 .case-price{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:10px;background:var(--card2);font-size:12px;font-weight:800;color:var(--gold)}
-
-/* КНОПКИ, КАРТОЧКИ, ИНВЕНТАРЬ */
 .btn{width:100%;padding:14px;font-size:15px;font-weight:800;border:none;border-radius:14px;background:linear-gradient(135deg,#8b78ff,#6c5ce7);color:#fff;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -72,8 +64,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,san
 .sell-mini{margin-top:6px;width:100%;padding:6px 4px;border:none;border-radius:8px;background:rgba(254,202,87,.18);color:var(--gold);font-size:11px;font-weight:800;cursor:pointer}
 .lb-item{display:flex;align-items:center;justify-content:space-between;background:var(--card);padding:14px 18px;border-radius:14px;margin-bottom:8px;font-size:15px}
 .lb-me{border:1px solid var(--acc);background:rgba(124,105,239,.14)}
-
-/* ИГРА ПАДАЮЩАЯ КИРКА */
 .pick-wrap{background:#121726;border-radius:20px;border:1px solid #2e3552;overflow:hidden;max-width:440px;margin:0 auto}
 .pick-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(0,0,0,.35)}
 #pickCanvas{display:block;width:100%;height:380px;background:linear-gradient(180deg,#5ba4fc 0%,#8ec5fc 35%,#3d2817 35%,#1f140c 100%)}
@@ -81,14 +71,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,san
 .p-circle{width:42px;height:42px;border-radius:50%;border:1px solid #353b59;background:var(--card2);color:#fff;font-weight:900;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .p-spin{width:62px;height:62px;border-radius:50%;border:3px solid #a29bfe;background:linear-gradient(135deg,#8b78ff,#6c5ce7);color:#fff;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 0 20px rgba(124,105,239,.5)}
 .p-spin:disabled{opacity:.45}
-
-/* НИЖНЕЕ МЕНЮ (ТОЛЬКО ТЕЛЕФОН) И МОДАЛКИ */
 .bottom-dock{position:fixed;bottom:14px;left:14px;right:14px;z-index:30}
 .snow-cap{width:92%;height:14px;margin:0 auto -6px;background:linear-gradient(180deg,#fff,#dce6ff);border-radius:16px 16px 6px 6px;position:relative;z-index:2;box-shadow:0 3px 8px rgba(0,0,0,.35)}
 .nav-pill{display:flex;align-items:center;justify-content:space-between;background:rgba(36,40,62,.95);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:30px;padding:5px;box-shadow:0 10px 25px rgba(0,0,0,.6)}
 .nav-tab{flex:1;text-align:center;padding:11px 4px;border-radius:24px;font-size:14px;font-weight:800;color:#b8c0e0;cursor:pointer}
 .nav-tab.on{background:rgba(124,105,239,.35);color:#fff}
-
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:flex-end;z-index:100}
 .modal.on{display:flex}
 .box{background:var(--card);width:100%;max-height:85vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:22px}
@@ -105,17 +92,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,san
 .toast.err{border-color:var(--red);color:#ff8792}
 .toast.ok{border-color:var(--green);color:#7bed9f}
 @media(min-width:768px){
-  .top-header{padding:48px 36px 14px}
-  .pc-nav{display:flex}
-  .bottom-dock{display:none}
-  .tab{max-width:1100px;margin:0 auto;padding:24px 32px 40px}
-  .grid{grid-template-columns:repeat(4,1fr);gap:16px}
-  .cases-list{grid-template-columns:repeat(5,1fr);gap:12px}
-  .nft-grid{grid-template-columns:repeat(6,1fr);gap:12px}
-  #nList{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  #nList .npc{margin-bottom:0}
-  .modal{align-items:center;justify-content:center}
-  .box{max-width:500px;border-radius:24px}
+  .top-header{padding:48px 36px 14px}.pc-nav{display:flex}.bottom-dock{display:none}
+  .tab{max-width:1100px;margin:0 auto;padding:24px 32px 40px}.grid{grid-template-columns:repeat(4,1fr);gap:16px}
+  .cases-list{grid-template-columns:repeat(5,1fr);gap:12px}.nft-grid{grid-template-columns:repeat(6,1fr);gap:12px}
+  #nList{display:grid;grid-template-columns:1fr 1fr;gap:14px}#nList .npc{margin-bottom:0}
+  .modal{align-items:center;justify-content:center}.box{max-width:500px;border-radius:24px}
 }
 </style>
 </head>
@@ -136,25 +117,18 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,san
   </div>
   <div class="wallet-box">
     <div class="bal-trigger" onclick="openWalletModal()">
-      <span id="curIcon">💎</span>
-      <span id="sc">100</span>
-      <span style="font-size:10px;color:var(--hint)">▼</span>
-    </div>  
+      <span id="curIcon">💎</span><span id="sc">100</span><span style="font-size:10px;color:var(--hint)">▼</span>
+    </div>
     <button class="dep-btn" onclick="openDepositModal()">Пополнить</button>
     <div class="user-ava" id="topAva" onclick="swTab('prof')">👤</div>
   </div>
 </div>
 
-<div class="tab on" id="t-games">
-  <div class="sec-t" style="margin-top:4px">Режимы вселенной</div>
-  <div class="grid" id="gGrid"></div>
-</div>
+<div class="tab on" id="t-games"><div class="sec-t" style="margin-top:4px">Режимы вселенной</div><div class="grid" id="gGrid"></div></div>
+
 <div class="tab" id="t-cases">
   <div class="case-arena">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <b id="curCaseName" style="font-size:17px">🎁 Ежедневный</b>
-      <span style="font-size:12px;color:var(--hint)" id="curCaseSub">Раз в 24 часа</span>
-    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b id="curCaseName" style="font-size:17px">🎁 Ежедневный</b><span style="font-size:12px;color:var(--hint)" id="curCaseSub">Раз в 24 часа</span></div>
     <div class="cs-track-wrap"><div class="cs-pointer"></div><div class="cs-tape" id="csTape"></div></div>
     <button class="btn" id="spinCaseBtn" onclick="startCaseSpin()">ОТКРЫТЬ БЕСПЛАТНО</button>
   </div>
@@ -164,10 +138,8 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,san
 
 <div class="tab" id="t-npc"><div id="nList"></div></div>
 
-<div class="tab" id="t-top">
-  <div class="sec-t" style="margin-top:4px">🏆 Топ игроков по обороту GRAM</div>
-  <div id="lbList">Загрузка топа...</div>
-</div>
+<div class="tab" id="t-top"><div class="sec-t" style="margin-top:4px">🏆 Топ игроков по обороту GRAM</div><div id="lbList">Загрузка топа...</div></div>
+
 <div id="dynamic-root"></div>
 <script src="app.js"></script>
 </body>
