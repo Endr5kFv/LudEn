@@ -979,6 +979,80 @@ window.addEventListener('load', async () => {
     setInterval(pingOnline, 20000);
   } catch (e) {}
 });
+let toastTmr = null;
+function notify(msg, type = '') {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.innerText = msg; t.className = 'toast show ' + type;
+  clearTimeout(toastTmr); toastTmr = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function cMod(id) { const m = document.getElementById(id); if (m) m.classList.remove('on'); }
+let balTaps = 0, balTmr = null;
+function tapBal() {
+  balTaps++; clearTimeout(balTmr); balTmr = setTimeout(() => balTaps = 0, 1500);
+  if (balTaps >= 5 && currentUser.id === ADMIN_ID) { balTaps = 0; document.getElementById('aMod').classList.add('on'); }
+}
+function getRefLink() { return 'https://t.me' + '/' + BOT_USERNAME + '?startapp=ref_' + currentUser.id; }
+function copyRef() { navigator.clipboard.writeText(getRefLink()); notify('Реф-ссылка скопирована!', 'ok'); }
+function shareRef() {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const url = 'https://t.me' + '/share/url?url=' + encodeURIComponent(getRefLink()) + '&text=' + encodeURIComponent('Залетай в LudEn и получи +5 GRAM!');
+  if (tg) tg.openTelegramLink(url); else copyRef();
+}
+async function syncSave() {
+  localStorage.setItem('ludSave_v14_' + currentUser.id, JSON.stringify(st));
+  ui();
+  try {
+    await sbReq('players?id=eq.' + currentUser.id, 'PATCH', {
+      balance: st.balance, turnover: st.turnover, best_win: st.best_win,
+      cases_opened: st.cases_opened, shields: st.shields, coupons: st.coupons,
+      parts: st.parts, fog_hp: st.fog_hp, inv: st.inv, unl: st.unl, is_banned: st.is_banned
+    });
+  } catch (e) {}
+}
+async function loadLeaderboard() {
+  try {
+    const data = await sbReq('players?select=id,first_name,username,turnover&order=turnover.desc&limit=20');
+    document.getElementById('lbList').innerHTML = data.map((r, idx) => `<div class="lb-item ${r.id === currentUser.id ? 'lb-me' : ''}"><div><b>#${idx + 1}</b> ${r.first_name || r.username || ('ID ' + r.id)}</div><div style="font-weight:800;color:var(--gold)">${Number(r.turnover).toFixed(0)} GRAM</div></div>`).join('');
+  } catch (e) {}
+}
+async function findTargetUser(raw) {
+  if (!raw || raw == currentUser.id) return { id: currentUser.id, data: st };
+  const clean = raw.replace('@', ''), path = /^\d+$/.test(clean) ? ('players?id=eq.' + clean) : ('players?username=ilike.' + clean);
+  const rows = await sbReq(path); return (rows && rows.length > 0) ? { id: rows[0].id, data: rows[0] } : null;
+}
+async function aCoin(s) {
+  const raw = document.getElementById('aTarget').value.trim(), v = parseFloat(document.getElementById('aAmt').value) || 0, t = await findTargetUser(raw);
+  if (!t) { notify('Игрок не найден!', 'err'); return; }
+  const nb = Math.max(0, Number(t.data.balance) + v * s);
+  if (t.id === currentUser.id) { st.balance = nb; await syncSave(); } else await sbReq('players?id=eq.' + t.id, 'PATCH', { balance: nb });
+  notify(`Баланс ${t.data.first_name || t.id}: ${nb} GRAM`, 'ok');
+}
+async function aBan(s) {
+  const raw = document.getElementById('aTarget').value.trim(), t = await findTargetUser(raw);
+  if (!t) { notify('Игрок не найден!', 'err'); return; }
+  if (t.id === currentUser.id) { st.is_banned = s; await syncSave(); } else await sbReq('players?id=eq.' + t.id, 'PATCH', { is_banned: s });
+  notify(s ? 'Игрок забанен!' : 'Игрок разбанен!', s ? 'err' : 'ok');
+}
+async function createAdminPromo() {
+  const code = document.getElementById('newPromoCode').value.trim().toUpperCase(), reward = parseFloat(document.getElementById('newPromoReward').value) || 0, uses = parseInt(document.getElementById('newPromoUses').value) || 1;
+  if (!code || reward <= 0) { notify('Введи код и награду!', 'err'); return; }
+  try { await sbReq('promos', 'POST', [{ code, reward, uses_left: uses }]); document.getElementById('newPromoCode').value = ''; notify(`Промокод ${code} на ${reward} GRAM (${uses} актов) создан!`, 'ok'); }
+  catch (e) { notify('Ошибка создания', 'err'); }
+}
+async function usePromo() {
+  const code = document.getElementById('promoInp').value.trim().toUpperCase(); if (!code) return;
+  const used = JSON.parse(localStorage.getItem('usedPromos_' + currentUser.id) || '[]');
+  if (used.includes(code)) { notify('Ты уже вводил этот промокод!', 'err'); return; }
+  if (code === 'LUDEN') { used.push(code); localStorage.setItem('usedPromos_' + currentUser.id, JSON.stringify(used)); st.balance = Number(st.balance) + 100; await syncSave(); document.getElementById('promoInp').value = ''; notify('Промокод LUDEN активирован: +100 GRAM!', 'ok'); return; }
+  try {
+    const rows = await sbReq('promos?code=eq.' + code);
+    if (!rows || rows.length === 0 || rows[0].uses_left <= 0) { notify('Промокод не найден или закончился!', 'err'); return; }
+    const p = rows[0]; await sbReq('promos?code=eq.' + code, 'PATCH', { uses_left: p.uses_left - 1 });
+    used.push(code); localStorage.setItem('usedPromos_' + currentUser.id, JSON.stringify(used)); st.balance = Number(st.balance) + Number(p.reward);
+    await syncSave(); document.getElementById('promoInp').value = ''; notify(`Промокод ${code} активирован: +${p.reward} GRAM!`, 'ok');
+  } catch (e) { notify('Ошибка проверки промокода', 'err'); }
+}
 buildMissingScreens();
 buildModals();
 renderTapePreview();
