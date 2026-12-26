@@ -979,3 +979,7 @@ window.addEventListener('load', async () => {
     setInterval(pingOnline, 20000);
   } catch (e) {}
 });
+buildMissingScreens();
+buildModals();
+renderTapePreview();
+ui();
