@@ -1775,3 +1775,155 @@ runPickDrop = function(startPick) {
     stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
   }, 16);
 };
+// === ФИНАЛЬНЫЙ ФИКС «ПАДАЮЩЕЙ КИРКИ» (ТЕКСТУРЫ НА БАРАБАНЕ + СМЕШАННЫЕ БЛОКИ + БЫСТРЫЙ СПИН) ===
+function getBlockTex(b, ores) {
+  if (b.hasGrass && typeof texGrass !== 'undefined' && texGrass.complete && texGrass.naturalWidth > 0) return texGrass;
+  if ((b.hasGrass || b.id === 'dirt') && typeof texDirt !== 'undefined' && texDirt.complete && texDirt.naturalWidth > 0) return texDirt;
+  if ((b.id === 'rock' || ores.includes(b.id)) && typeof texStone !== 'undefined' && texStone.complete && texStone.naturalWidth > 0) return texStone;
+  return null;
+}
+
+genMineRow = function(rowIdx) {
+  const row = [];
+  for (let c = 0; c < 7; c++) {
+    let chosen;
+    if (rowIdx === 0) chosen = infiniteBlocks[0];
+    else if (rowIdx <= 9) {
+      const stoneChance = 0.18 + (rowIdx * 0.065);
+      chosen = Math.random() < stoneChance ? infiniteBlocks[1] : infiniteBlocks[0];
+    } else {
+      const tot = infiniteBlocks.reduce((a, x) => a + x.w, 0);
+      let rnd = Math.random() * tot;
+      chosen = infiniteBlocks[0];
+      for (let bt of infiniteBlocks) { if (rnd < bt.w) { chosen = bt; break; } rnd -= bt.w; }
+    }
+    row.push({ ...chosen, curHp: chosen.hp, alive: true, hasGrass: rowIdx === 0 });
+  }
+  return row;
+};
+
+drawPickDrum = function(ctx, w, h, curItem, nextItem, offsetRatio) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = false;
+  const sky = ctx.createLinearGradient(0, 0, 0, 260);
+  sky.addColorStop(0, '#6bb5ff'); sky.addColorStop(1, '#bce0fd');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, 260);
+
+  ctx.fillStyle = '#689f38'; ctx.fillRect(22, 36, 76, 10);
+  ctx.fillStyle = '#795548'; ctx.fillRect(30, 46, 60, 14); ctx.fillRect(42, 60, 36, 10);
+
+  const cellW = w / 7, startY = 248;
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 7; c++) {
+      const bx = c * cellW, by = startY + r * 44;
+      const isStone = (r > 0 && ((c + r) % 2 === 0 || r >= 2));
+      const fake = { id: isStone ? 'rock' : 'dirt', color: isStone ? '#7f8c8d' : '#795548', hasGrass: r === 0 };
+      const tx = getBlockTex(fake, []);
+      if (tx) {
+        ctx.drawImage(tx, bx, by, cellW, 44);
+        if (r === 0 && tx !== texGrass) { ctx.fillStyle = '#4cd137'; ctx.fillRect(bx, by, cellW, 9); }
+      } else {
+        ctx.fillStyle = fake.color; ctx.fillRect(bx, by, cellW, 44);
+        if (r === 0) { ctx.fillStyle = '#4cd137'; ctx.fillRect(bx, by, cellW, 9); }
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.strokeRect(bx, by, cellW, 44);
+    }
+  }
+
+  const cx = w / 2, cy = 178, R = 66;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = '#1e2235'; ctx.fill();
+  ctx.lineWidth = 10; ctx.strokeStyle = '#3b4262'; ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#141724'; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(cx, cy, R - 7, 0, Math.PI * 2); ctx.clip();
+  const drawSlot = (item, yPos) => {
+    if (!item) return;
+    const img = pickImages[item.id];
+    if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, cx - 28, yPos - 28, 56, 56);
+    else if (item.id === 'cross') {
+      ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - 18, yPos - 18); ctx.lineTo(cx + 18, yPos + 18);
+      ctx.moveTo(cx + 18, yPos - 18); ctx.lineTo(cx - 18, yPos + 18); ctx.stroke();
+    } else {
+      ctx.font = '38px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(item.icon, cx, yPos);
+    }
+  };
+  const shift = offsetRatio * 95;
+  drawSlot(curItem, cy + shift);
+  if (nextItem) drawSlot(nextItem, cy - 95 + shift);
+  ctx.restore();
+
+  ctx.fillStyle = '#2ed573'; ctx.strokeStyle = '#10ac84'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - R + 16, cy); ctx.lineTo(cx - R + 2, cy - 10); ctx.lineTo(cx - R + 2, cy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + R - 16, cy); ctx.lineTo(cx + R - 2, cy - 10); ctx.lineTo(cx + R - 2, cy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+};
+
+startPickRound = async function() {
+  if (pickRunning) return;
+  if (Number(st.balance) < pickBet) { notify(`Нужно ${fmtPrice(pickBet)} для ставки!`, 'err'); return; }
+
+  st.balance = Number(st.balance) - pickBet;
+  st.turnover = Number(st.turnover) + pickBet;
+  if (st.referrer_id) {
+    try {
+      const rr = await sbReq('players?id=eq.' + st.referrer_id);
+      if (rr && rr.length > 0) {
+        const b = Number((pickBet * 0.1).toFixed(2));
+        await sbReq('players?id=eq.' + st.referrer_id, 'PATCH', {
+          balance: Number(rr[0].balance) + b,
+          ref_earned: Number(rr[0].ref_earned || 0) + b
+        });
+      }
+    } catch (e) {}
+  }
+  await syncSave();
+
+  pickRunning = true;
+  const spinBtn = document.getElementById('pickSpinBtn');
+  if (spinBtn) spinBtn.disabled = true;
+  const stEl = document.getElementById('pickStatus');
+  if (stEl) stEl.innerText = '🎰 Крутим...';
+
+  const result = rollPickaxe();
+  const canvas = document.getElementById('pickCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const steps = pickTurbo ? 4 : 9;
+  const reel = [];
+  for (let i = 0; i < steps; i++) reel.push(pickList[i % pickList.length]);
+  reel.push(result);
+
+  let idx = 0, prog = 0;
+  const speed = pickTurbo ? 0.38 : 0.25;
+
+  const anim = setInterval(() => {
+    prog += speed;
+    if (prog >= 1) { prog = 0; idx++; }
+    if (idx >= reel.length - 1) {
+      clearInterval(anim);
+      drawPickDrum(ctx, canvas.width, canvas.height, result, null, 0);
+      setTimeout(() => {
+        if (result.id === 'cross') {
+          if (stEl) stEl.innerText = `❌ Крест (${pickMissStreak}/7)`;
+          pickRunning = false;
+          if (spinBtn) spinBtn.disabled = false;
+          notify('Выпал Крест! Крути ещё.', 'err');
+        } else {
+          if (stEl) stEl.innerText = `${result.name} (${result.hp} HP)`;
+          runPickDrop(result);
+        }
+      }, pickTurbo ? 100 : 220);
+      return;
+    }
+    drawPickDrum(ctx, canvas.width, canvas.height, reel[idx], reel[idx + 1], prog);
+  }, 16);
+};
+
+stylePickPanel();
+const pCtrl = document.querySelector('.pick-ctrl');
+if (pCtrl) pCtrl.style.paddingBottom = '95px';
+const pSt = document.getElementById('pickStatus');
+if (pSt) pSt.style.cssText = 'font-size:13px;text-align:center;flex:1;padding:0 6px';
