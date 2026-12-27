@@ -2745,3 +2745,26 @@ rawCraft.onload = function() {
   texCraftTile = off;
 };
 if (rawCraft.complete && rawCraft.naturalWidth > 0) rawCraft.onload();
+// === ПИКСЕЛЬНЫЙ ВЕРСТАК С ИНСТРУМЕНТАМИ (16x16) ===
+(function() {
+  const off = document.createElement('canvas');
+  off.width = 16; off.height = 16;
+  const c = off.getContext('2d');
+  // Фон дубовых досок
+  c.fillStyle = '#b88746'; c.fillRect(0, 0, 16, 16);
+  c.fillStyle = '#9c6f34'; c.fillRect(0, 7, 16, 1); c.fillRect(0, 11, 16, 1); c.fillRect(0, 15, 16, 1);
+  // Тёмная верхняя кромка верстака (сетка крафта)
+  c.fillStyle = '#5c3a18'; c.fillRect(0, 0, 16, 4);
+  c.fillStyle = '#8c5d2b'; c.fillRect(1, 1, 14, 2);
+  c.fillStyle = '#3d250e'; c.fillRect(5, 0, 1, 4); c.fillRect(10, 0, 1, 4);
+  // Пила слева (серое лезвие + тёмная ручка)
+  c.fillStyle = '#2d3436'; c.fillRect(2, 5, 3, 2);
+  c.fillStyle = '#dfe6e9'; c.fillRect(3, 7, 2, 6);
+  c.fillStyle = '#b2bec3'; c.fillRect(4, 8, 1, 5);
+  // Молоток/щипцы справа
+  c.fillStyle = '#2d3436'; c.fillRect(10, 5, 4, 2);
+  c.fillStyle = '#636e72'; c.fillRect(11, 7, 2, 6);
+  // Тёмная рамка по краям блока
+  c.strokeStyle = '#4a2e12'; c.lineWidth = 1; c.strokeRect(0.5, 0.5, 15, 15);
+  texCraftTile = off;
+})();
