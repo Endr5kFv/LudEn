@@ -1658,3 +1658,120 @@ pickList[5].w = 1.5;  // Алмазная — 1.5%
 pickList[6].w = 0.5;  // Незеритовая — 0.5%
 
 initRealUser();
+// === ПОДКЛЮЧЕНИЕ РЕАЛЬНЫХ 2D-ТЕКСТУР ЗЕМЛИ, ТРАВЫ И КАМНЯ ===
+const texGrass = new Image(); texGrass.src = 'img/Кирка/grass.png';
+const texDirt = new Image();  texDirt.src  = 'img/Кирка/dirt.png';
+const texStone = new Image(); texStone.src = 'img/Кирка/stone.png';
+
+const origRunPick = runPickDrop;
+runPickDrop = function(startPick) {
+  const canvas = document.getElementById('pickCanvas'), ctx = canvas.getContext('2d'), stEl = document.getElementById('pickStatus');
+  ctx.imageSmoothingEnabled = false;
+  const grid = [];
+  for (let r = 0; r < 16; r++) grid.push(genMineRow(r));
+
+  let curIdx = pickList.findIndex(x => x.id === startPick.id);
+  let hp = startPick.hp, maxHp = startPick.hp;
+  let px = 200, py = 178, vx = (Math.random() - 0.5) * 4, vy = 2;
+  let scale = 1, growLevel = 0, growTimer = 0, roundWin = 0, camY = 0, angle = 0;
+  const cellW = canvas.width / 7, cellH = 44, startY = 248;
+
+  function explode(r0, c0) {
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(grid.length - 1, r0 + 1); r++)
+      for (let c = Math.max(0, c0 - 1); c <= Math.min(6, c0 + 1); c++) {
+        const b = grid[r][c];
+        if (b && b.alive) { b.alive = false; if (b.mult > 0) roundWin += pickBet * b.mult; }
+      }
+  }
+
+  const speed = pickTurbo ? 2 : 1;
+  const loop = setInterval(async () => {
+    for (let s = 0; s < speed; s++) {
+      if (growTimer > 0 && --growTimer === 0) { scale = 1; growLevel = 0; }
+      vy += 0.28; px += vx; py += vy; angle += 0.14;
+      const rad = 20 * scale;
+      if (px < rad) { px = rad; vx = Math.abs(vx) * 0.8; }
+      if (px > canvas.width - rad) { px = canvas.width - rad; vx = -Math.abs(vx) * 0.8; }
+      camY += (Math.max(0, py - 160) - camY) * 0.15;
+
+      const rIdx = Math.floor((py + rad - startY) / cellH), cIdx = Math.floor(px / cellW);
+      while (grid.length <= rIdx + 12) grid.push(genMineRow(grid.length));
+
+      if (rIdx >= 0 && cIdx >= 0 && cIdx < 7) {
+        const b = grid[rIdx][cIdx];
+        if (b && b.alive) {
+          b.curHp--; hp--;
+          vy = -3.8 - Math.random() * 1.4; vx = (Math.random() - 0.5) * 6;
+          if (b.curHp <= 0) {
+            b.alive = false;
+            if (b.mult > 0) roundWin += pickBet * b.mult;
+            if (b.id === 'gift') explode(rIdx, cIdx);
+            if (b.id === 'shroom') { growLevel = Math.min(3, growLevel + 1); scale = [1, 1.5, 2, 2.5][growLevel]; growTimer = 180; }
+            if (b.id === 'upg') { curIdx = Math.min(pickList.length - 1, curIdx + 1); maxHp = pickList[curIdx].hp; hp = maxHp; }
+          }
+        }
+      }
+      if (hp <= 0) {
+        clearInterval(loop); pickRunning = false;
+        const sb = document.getElementById('pickSpinBtn'); if (sb) sb.disabled = false;
+        roundWin = Number(roundWin.toFixed(2));
+        if (roundWin > 0) { st.balance = Number(st.balance) + roundWin; if (roundWin > st.best_win) st.best_win = roundWin; notify(`⛏️ Добыто: +${fmtPrice(roundWin)}!`, 'ok'); }
+        else notify('Кирка сломалась! Попробуй ещё.', 'err');
+        stEl.innerText = `Итог: +${fmtPrice(roundWin)}`; await syncSave(); return;
+      }
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save(); ctx.translate(0, -camY);
+    ctx.fillStyle = '#74b9ff'; ctx.fillRect(0, 0, canvas.width, startY);
+
+    const firstVis = Math.max(0, Math.floor((camY - startY) / cellH) - 1);
+    const lastVis = Math.min(grid.length - 1, Math.ceil((camY + canvas.height - startY) / cellH) + 1);
+    const ores = ['coal','iron','gold','redstone','lapis','diamond','emerald'];
+
+    for (let r = firstVis; r <= lastVis; r++) {
+      for (let c = 0; c < 7; c++) {
+        const b = grid[r][c]; if (!b.alive) continue;
+        const bx = c * cellW, by = startY + r * cellH, bw = cellW, bh = cellH;
+
+        // Выбираем твою реальную текстуру (трава, земля или камень для камня и всех руд)
+        let tex = null;
+        if (b.hasGrass) tex = texGrass;
+        else if (b.id === 'dirt') tex = texDirt;
+        else if (b.id === 'rock' || ores.includes(b.id)) tex = texStone;
+
+        if (tex && tex.complete && tex.naturalWidth > 0) {
+          ctx.drawImage(tex, bx, by, bw, bh);
+        } else {
+          ctx.fillStyle = b.color; ctx.fillRect(bx, by, bw, bh);
+        }
+
+        // Если это руда — рисуем пиксельные вкрапления поверх камня
+        if (ores.includes(b.id) && b.speck) {
+          ctx.fillStyle = b.speck;
+          ctx.fillRect(bx + 8, by + 9, 7, 6);
+          ctx.fillRect(bx + bw - 17, by + 11, 8, 6);
+          ctx.fillRect(bx + 12, by + bh - 15, 7, 7);
+          ctx.fillRect(bx + bw - 15, by + bh - 13, 6, 6);
+        }
+
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.strokeRect(bx, by, bw, bh);
+        if (b.icon && !ores.includes(b.id)) {
+          ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(b.icon, bx + bw / 2, by + 29);
+        }
+        if (b.hp > 1 && b.id !== 'rock') {
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'right';
+          ctx.fillText(b.curHp, bx + bw - 4, by + 11);
+        }
+      }
+    }
+
+    ctx.save(); ctx.translate(px, py); ctx.rotate(angle);
+    const sz = Math.round(40 * scale), curPick = pickList[curIdx], img = pickImages[curPick.id];
+    if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+    else { ctx.font = `${sz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(curPick.icon, 0, 0); }
+    ctx.restore(); ctx.restore();
+
+    stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
+  }, 16);
+};
