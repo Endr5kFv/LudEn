@@ -2768,3 +2768,250 @@ if (rawCraft.complete && rawCraft.naturalWidth > 0) rawCraft.onload();
   c.strokeStyle = '#4a2e12'; c.lineWidth = 1; c.strokeRect(0.5, 0.5, 15, 15);
   texCraftTile = off;
 })();
+// === БЕСШОВНАЯ ШАХТА И ВЫЛЕТ КИРКИ ПРЯМО ИЗ БАРАБАНА ===
+let sharedMineGrid = [];
+
+function buildSharedMineGrid(cols) {
+  const g = [];
+  for (let r = 0; r < 24; r++) {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      let chosen;
+      if (r === 0) chosen = infiniteBlocks[0];
+      else if (r <= 9) {
+        const stoneChance = 0.18 + (r * 0.065);
+        chosen = Math.random() < stoneChance ? infiniteBlocks[1] : infiniteBlocks[0];
+      } else {
+        const tot = infiniteBlocks.reduce((a, x) => a + x.w, 0);
+        let rnd = Math.random() * tot;
+        chosen = infiniteBlocks[0];
+        for (let bt of infiniteBlocks) { if (rnd < bt.w) { chosen = bt; break; } rnd -= bt.w; }
+      }
+      row.push({ ...chosen, curHp: chosen.hp, alive: true, hasGrass: r === 0 });
+    }
+    g.push(row);
+  }
+  return g;
+}
+
+function drawSkyAndScenery(ctx, w, startY) {
+  const sky = ctx.createLinearGradient(0, 0, 0, startY);
+  sky.addColorStop(0, '#6bb5ff'); sky.addColorStop(1, '#bce0fd');
+  ctx.fillStyle = sky; ctx.fillRect(0, -400, w, startY + 404);
+
+  ctx.fillStyle = 'rgba(130, 175, 220, 0.5)';
+  ctx.beginPath(); ctx.moveTo(0, startY); ctx.lineTo(w * 0.24, startY * 0.62); ctx.lineTo(w * 0.48, startY); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(w * 0.42, startY); ctx.lineTo(w * 0.76, startY * 0.48); ctx.lineTo(w, startY * 0.82); ctx.lineTo(w, startY); ctx.fill();
+
+  const islX = Math.round(w * 0.08), islY = Math.round(startY * 0.22);
+  ctx.fillStyle = '#689f38'; ctx.fillRect(islX, islY, 82, 10);
+  ctx.fillStyle = '#795548'; ctx.fillRect(islX + 8, islY + 10, 66, 15); ctx.fillRect(islX + 20, islY + 25, 42, 10);
+  ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎁', islX + 41, islY - 4);
+}
+
+function drawDrumBody(ctx, w, startY, curItem, nextItem, offsetRatio) {
+  const R = Math.min(72, Math.round(startY * 0.34));
+  const cx = w / 2, cy = startY - R - 4;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = '#1e2235'; ctx.fill();
+  ctx.lineWidth = 11; ctx.strokeStyle = '#464f70'; ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#141724'; ctx.stroke();
+
+  ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - 10, cy - R + 12); ctx.lineTo(cx, cy - R + 5); ctx.lineTo(cx + 10, cy - R + 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 10, cy + R - 12); ctx.lineTo(cx, cy + R - 5); ctx.lineTo(cx + 10, cy + R - 12); ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(cx, cy, R - 8, 0, Math.PI * 2); ctx.clip();
+  const drawSlot = (item, yPos) => {
+    if (!item) return;
+    const img = pickImages[item.id];
+    const isz = Math.round(R * 0.82);
+    if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, cx - isz / 2, yPos - isz / 2, isz, isz);
+    else if (item.id === 'cross') {
+      ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - 18, yPos - 18); ctx.lineTo(cx + 18, yPos + 18);
+      ctx.moveTo(cx + 18, yPos - 18); ctx.lineTo(cx - 18, yPos + 18); ctx.stroke();
+    } else if (item.icon) {
+      ctx.font = '38px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(item.icon, cx, yPos);
+    }
+  };
+  const shift = offsetRatio * (R * 1.45);
+  drawSlot(curItem, cy + shift);
+  if (nextItem) drawSlot(nextItem, cy - (R * 1.45) + shift);
+  ctx.restore();
+
+  ctx.fillStyle = '#2ed573'; ctx.strokeStyle = '#10ac84'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - R + 16, cy); ctx.lineTo(cx - R + 2, cy - 10); ctx.lineTo(cx - R + 2, cy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + R - 16, cy); ctx.lineTo(cx + R - 2, cy - 10); ctx.lineTo(cx + R - 2, cy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+
+drawPickDrum = function(ctx, w, h, curItem, nextItem, offsetRatio) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = false;
+  const cols = Math.max(7, Math.round(w / 56));
+  const cellW = w / cols, cellH = cellW;
+  const startY = Math.round(h * 0.56);
+
+  if (!sharedMineGrid.length || sharedMineGrid[0].length !== cols) {
+    sharedMineGrid = buildSharedMineGrid(cols);
+  }
+
+  drawSkyAndScenery(ctx, w, startY);
+
+  const rowsVis = Math.ceil((h - startY) / cellH) + 1;
+  for (let r = 0; r < rowsVis; r++) {
+    for (let c = 0; c < cols; c++) {
+      const b = sharedMineGrid[r][c];
+      const bx = c * cellW, by = startY + r * cellH;
+      const tx = r === 0 ? texGrass : (b.id === 'rock' ? texStone : texDirt);
+      if (tx && tx.complete && tx.naturalWidth > 0) ctx.drawImage(tx, bx, by, cellW, cellH);
+      else { ctx.fillStyle = b.color; ctx.fillRect(bx, by, cellW, cellH); }
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.strokeRect(bx, by, cellW, cellH);
+    }
+  }
+
+  drawDrumBody(ctx, w, startY, curItem, nextItem, offsetRatio);
+};
+
+runPickDrop = function(startPick) {
+  const canvas = document.getElementById('pickCanvas'), ctx = canvas.getContext('2d'), stEl = document.getElementById('pickStatus');
+  syncPickCanvasSize();
+  ctx.imageSmoothingEnabled = false;
+
+  const w = canvas.width, h = canvas.height;
+  const cols = Math.max(7, Math.round(w / 56));
+  const cellW = w / cols, cellH = cellW;
+  const startY = Math.round(h * 0.56);
+  const R = Math.min(72, Math.round(startY * 0.34));
+
+  // Берём ТУ ЖЕ САМУЮ сетку, которая стояла под барабаном!
+  const grid = (sharedMineGrid.length && sharedMineGrid[0].length === cols) ? sharedMineGrid : buildSharedMineGrid(cols);
+  // Сразу генерируем свежую шахту для следующего спина
+  sharedMineGrid = [];
+
+  function appendWideRow(rIdx) {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      const tot = infiniteBlocks.reduce((a, x) => a + x.w, 0);
+      let rnd = Math.random() * tot, chosen = infiniteBlocks[0];
+      for (let bt of infiniteBlocks) { if (rnd < bt.w) { chosen = bt; break; } rnd -= bt.w; }
+      row.push({ ...chosen, curHp: chosen.hp, alive: true, hasGrass: false });
+    }
+    return row;
+  }
+
+  let curIdx = pickList.findIndex(x => x.id === startPick.id);
+  let hp = startPick.hp, maxHp = startPick.hp;
+  // Стартуем ровно из центра барабана!
+  let px = w / 2, py = startY - R - 4, vx = (Math.random() - 0.5) * 3.0, vy = 1.8;
+  let scale = 1, growLevel = 0, growTimer = 0, roundWin = 0, camY = 0, angle = 0;
+
+  function explode(r0, c0) {
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(grid.length - 1, r0 + 1); r++)
+      for (let c = Math.max(0, c0 - 1); c <= Math.min(cols - 1, c0 + 1); c++) {
+        const b = grid[r][c];
+        if (b && b.alive) { b.alive = false; if (b.mult > 0) roundWin += pickBet * b.mult; }
+      }
+  }
+
+  function hitBlockAt(x, y, side) {
+    const rIdx = Math.floor((y - startY) / cellH), cIdx = Math.floor(x / cellW);
+    while (grid.length <= rIdx + 12) grid.push(appendWideRow(grid.length));
+    if (rIdx < 0 || cIdx < 0 || cIdx >= cols) return false;
+    const b = grid[rIdx][cIdx];
+    if (!b || !b.alive) return false;
+
+    b.curHp--; hp--;
+    const rad = (cellW * 0.38) * scale;
+    if (side === 'bottom') { py = startY + rIdx * cellH - rad; vy = -2.1 - Math.random() * 0.7; vx = vx * 0.75 + (Math.random() - 0.5) * 1.6; }
+    else if (side === 'top') { py = startY + (rIdx + 1) * cellH + rad; vy = Math.abs(vy) * 0.4; }
+    else if (side === 'left') { px = (cIdx + 1) * cellW + rad; vx = Math.abs(vx) * 0.42; }
+    else if (side === 'right') { px = cIdx * cellW - rad; vx = -Math.abs(vx) * 0.42; }
+    vx = Math.max(-4.2, Math.min(4.2, vx));
+
+    if (b.curHp <= 0) {
+      b.alive = false;
+      if (b.mult > 0) roundWin += pickBet * b.mult;
+      if (b.id === 'gift') explode(rIdx, cIdx);
+      if (b.id === 'shroom') { growLevel = Math.min(3, growLevel + 1); scale = [1, 1.45, 1.85, 2.2][growLevel]; growTimer = 180; }
+      if (b.id === 'upg') { curIdx = Math.min(pickList.length - 1, curIdx + 1); maxHp = pickList[curIdx].hp; hp = maxHp; }
+    }
+    return true;
+  }
+
+  const speed = pickTurbo ? 3 : 1;
+  const loop = setInterval(async () => {
+    for (let s = 0; s < speed; s++) {
+      if (growTimer > 0 && --growTimer === 0) { scale = 1; growLevel = 0; }
+      vy = Math.min(9.0, vy + 0.23); vx *= 0.992; px += vx;
+      const rad = (cellW * 0.38) * scale;
+      if (px < rad) { px = rad; vx = Math.abs(vx) * 0.45; }
+      else if (px > w - rad) { px = w - rad; vx = -Math.abs(vx) * 0.45; }
+      else if (vx > 0) hitBlockAt(px + rad, py, 'right');
+      else if (vx < 0) hitBlockAt(px - rad, py, 'left');
+
+      py += vy; angle += (vx * 0.045) + (vx >= 0 ? 0.05 : -0.05);
+      const ceilingY = startY - cellH * 2.2;
+      if (py < ceilingY) { py = ceilingY; vy = Math.abs(vy) * 0.4; }
+      if (vy > 0) hitBlockAt(px, py + rad, 'bottom');
+      else if (vy < 0) hitBlockAt(px, py - rad, 'top');
+
+      camY += (Math.max(0, py - h * 0.42) - camY) * 0.16;
+
+      if (hp <= 0) {
+        clearInterval(loop); pickRunning = false;
+        const sb = document.getElementById('pickSpinBtn'); if (sb) sb.disabled = false;
+        roundWin = Number(roundWin.toFixed(2));
+        if (roundWin > 0) { st.balance = Number(st.balance) + roundWin; if (roundWin > st.best_win) st.best_win = roundWin; notify(`⛏️ Добыто: +${fmtPrice(roundWin)}!`, 'ok'); }
+        else notify('Кирка сломалась! Попробуй ещё.', 'err');
+        stEl.innerText = `Итог: +${fmtPrice(roundWin)}`; await syncSave(); return;
+      }
+    }
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.save(); ctx.translate(0, -camY);
+
+    // Небо, горы, остров и пустой барабан остаются наверху мира и плавно уезжают с камерой!
+    drawSkyAndScenery(ctx, w, startY);
+    drawDrumBody(ctx, w, startY, { icon: '' }, null, 0);
+
+    const firstVis = Math.max(0, Math.floor((camY - startY) / cellH) - 1);
+    const lastVis = Math.min(grid.length - 1, Math.ceil((camY + h - startY) / cellH) + 1);
+    const ores = ['coal','iron','gold','redstone','lapis','diamond','emerald'];
+
+    for (let r = firstVis; r <= lastVis; r++) {
+      for (let c = 0; c < cols; c++) {
+        const b = grid[r][c]; if (!b.alive) continue;
+        const bx = c * cellW, by = startY + r * cellH;
+        const tx = r === 0 ? texGrass : (b.id === 'upg' && texCraftTile ? texCraftTile : ((b.id === 'rock' || ores.includes(b.id)) ? texStone : (b.id === 'dirt' ? texDirt : null)));
+        if (tx && tx.complete && tx.naturalWidth > 0) ctx.drawImage(tx, bx, by, cellW, cellH);
+        else { ctx.fillStyle = b.color; ctx.fillRect(bx, by, cellW, cellH); }
+
+        if (ores.includes(b.id) && b.speck) {
+          ctx.fillStyle = b.speck;
+          ctx.fillRect(bx + 9, by + 10, 8, 7); ctx.fillRect(bx + cellW - 19, by + 12, 9, 7);
+          ctx.fillRect(bx + 14, by + cellH - 17, 8, 8); ctx.fillRect(bx + cellW - 17, by + cellH - 15, 7, 7);
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.strokeRect(bx, by, cellW, cellH);
+        if (b.icon && !ores.includes(b.id)) {
+          ctx.font = `${Math.round(cellW * 0.45)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(b.icon, bx + cellW / 2, by + cellH * 0.66);
+        }
+        if (b.hp > 1 && b.id !== 'rock') {
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'right';
+          ctx.fillText(b.curHp, bx + cellW - 5, by + 13);
+        }
+      }
+    }
+
+    ctx.save(); ctx.translate(px, py); ctx.rotate(angle);
+    const sz = Math.round(cellW * 1.15 * scale), curPick = pickList[curIdx], img = pickImages[curPick.id];
+    if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+    else { ctx.font = `${sz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(curPick.icon, 0, 0); }
+    ctx.restore(); ctx.restore();
+
+    stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
+  }, 16);
+};
+
+syncPickCanvasSize();
