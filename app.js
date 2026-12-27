@@ -2733,3 +2733,15 @@ rawCraft.onload = function() {
   texCraftTile = off;
 };
 if (rawCraft.complete && rawCraft.naturalWidth > 0) rawCraft.onload();
+// === АВТО-ВЫБОР ГРАНИ С ИНСТРУМЕНТАМИ ИЗ UPCRAFT.PNG ===
+rawCraft.onload = function() {
+  const w = rawCraft.naturalWidth, h = rawCraft.naturalHeight;
+  const off = document.createElement('canvas');
+  off.width = 64; off.height = 64;
+  const octx = off.getContext('2d');
+  octx.imageSmoothingEnabled = false;
+  // Берём верхнюю правую грань (где в атласе обычно лежит боковина с пилой и молотком)
+  octx.drawImage(rawCraft, w * 0.52, h * 0.04, w * 0.44, h * 0.44, 0, 0, 64, 64);
+  texCraftTile = off;
+};
+if (rawCraft.complete && rawCraft.naturalWidth > 0) rawCraft.onload();
