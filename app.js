@@ -1057,3 +1057,137 @@ buildMissingScreens();
 buildModals();
 renderTapePreview();
 ui();
+const admBtn = document.getElementById('adminOpenBtn');
+if (admBtn && Number(currentUser.id) === ADMIN_ID) admBtn.style.display = 'block';
+// === ОБНОВЛЁННАЯ «ПАДАЮЩАЯ КИРКА» С ТВОИМИ 6 КАРТИНКАМИ ===
+const pickImages = {};
+const pickList = [
+  { id: 'cross', name: 'Крест', hp: 0, color: '#ff4757', icon: '❌', w: 32, file: '' },
+  { id: 'wood', name: 'Деревянная', hp: 100, color: '#cd853f', icon: '🪵', w: 26, file: 'img/Кирка/Wooden_Pickaxe_JE3_BE3.png' },
+  { id: 'stone', name: 'Каменная', hp: 150, color: '#95a5a6', icon: '🪨', w: 18, file: 'img/Кирка/Stone_Pickaxe_JE2_BE2.png' },
+  { id: 'iron', name: 'Железная', hp: 200, color: '#dfe6e9', icon: '⚒️', w: 12, file: 'img/Кирка/Iron_Pickaxe_JE3_BE2.png' },
+  { id: 'gold', name: 'Золотая', hp: 250, color: '#feca57', icon: '✨', w: 7, file: 'img/Кирка/Golden_Pickaxe_JE4_BE3.png' },
+  { id: 'diamond', name: 'Алмазная', hp: 350, color: '#00d2d3', icon: '💎', w: 3.5, file: 'img/Кирка/Diamond_Pickaxe_JE3_BE3.png' },
+  { id: 'netherite', name: 'Незеритовая', hp: 500, color: '#a55eea', icon: '🔥', w: 1.5, file: 'img/Кирка/Netherite_Pickaxe_JE3_BE2.png' }
+];
+pickList.forEach(p => { if (p.file) { const im = new Image(); im.src = p.file; pickImages[p.id] = im; } });
+
+// Реалистичный баланс шахты: 82% земля/камень/руда, 18% редкие подарки и бонусы
+const mineBlocks2D = [
+  { id: 'dirt', hp: 1, mult: 0, color: '#795548', top: '#4caf50', icon: '', w: 42 },
+  { id: 'rock', hp: 2, mult: 0, color: '#7f8c8d', top: '#95a5a6', icon: '', w: 32 },
+  { id: 'ore', hp: 3, mult: 0.02, color: '#636e72', top: '#00cec9', icon: '🔹', w: 8 },
+  { id: 'bear', hp: 5, mult: 0.05, color: '#8d6e63', top: '#d7ccc8', icon: '🧸', w: 5 },
+  { id: 'heart', hp: 8, mult: 0.15, color: '#c2185b', top: '#f48fb1', icon: '❤️', w: 4 },
+  { id: 'star', hp: 12, mult: 0.4, color: '#f57f17', top: '#fff59d', icon: '⭐', w: 2.5 },
+  { id: 'ton', hp: 18, mult: 1.5, color: '#0277bd', top: '#81d4fa', icon: '💎', w: 1.5 },
+  { id: 'pepe', hp: 25, mult: 6.0, color: '#2e7d32', top: '#a5d6a7', icon: '🐸', w: 0.5 },
+  { id: 'gift', hp: 3, mult: 0, color: '#d81b60', top: '#ff80ab', icon: '🎁', w: 1.8 },
+  { id: 'shroom', hp: 3, mult: 0, color: '#6a1b9a', top: '#ea80fc', icon: '🍄', w: 1.5 },
+  { id: 'upg', hp: 4, mult: 0, color: '#00695c', top: '#64ffda', icon: '⬆️', w: 1.2 }
+];
+
+rollPickaxe = function() {
+  if (pickMissStreak >= 7) { pickMissStreak = 0; return pickList[1 + Math.floor(Math.random() * 6)]; }
+  const tot = pickList.reduce((a, x) => a + x.w, 0);
+  let r = Math.random() * tot;
+  for (let p of pickList) { if (r < p.w) { pickMissStreak = p.id === 'cross' ? pickMissStreak + 1 : 0; return p; } r -= p.w; }
+  return pickList[1];
+};
+
+makeMineGrid = function() {
+  const cols = 7, rows = 18, grid = [];
+  for (let r = 0; r < rows; r++) {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      const pool = r === 0 ? [mineBlocks2D[0]] : mineBlocks2D;
+      const tot = pool.reduce((a, x) => a + x.w, 0);
+      let rnd = Math.random() * tot, chosen = pool[0];
+      for (let bt of pool) { if (rnd < bt.w) { chosen = bt; break; } rnd -= bt.w; }
+      row.push({ ...chosen, curHp: chosen.hp, alive: true, hasGrass: r === 0 });
+    }
+    grid.push(row);
+  }
+  return grid;
+};
+
+runPickDrop = function(startPick) {
+  const canvas = document.getElementById('pickCanvas'), ctx = canvas.getContext('2d'), stEl = document.getElementById('pickStatus');
+  ctx.imageSmoothingEnabled = false;
+  const grid = makeMineGrid();
+  let curIdx = pickList.findIndex(x => x.id === startPick.id);
+  let hp = startPick.hp, maxHp = startPick.hp;
+  let px = 200, py = 75, vx = (Math.random() - 0.5) * 4, vy = 2;
+  let scale = 1, growLevel = 0, growTimer = 0, roundWin = 0, camY = 0, angle = 0;
+  const cellW = canvas.width / 7, cellH = 46, startY = 135;
+
+  function explode(r0, c0) {
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(grid.length - 1, r0 + 1); r++)
+      for (let c = Math.max(0, c0 - 1); c <= Math.min(6, c0 + 1); c++) {
+        const b = grid[r][c];
+        if (b && b.alive) { b.alive = false; if (b.mult > 0) roundWin += pickBet * b.mult; }
+      }
+  }
+
+  const speed = pickTurbo ? 2 : 1;
+  const loop = setInterval(async () => {
+    for (let s = 0; s < speed; s++) {
+      if (growTimer > 0 && --growTimer === 0) { scale = 1; growLevel = 0; }
+      vy += 0.28; px += vx; py += vy; angle += 0.14;
+      const rad = 20 * scale;
+      if (px < rad) { px = rad; vx = Math.abs(vx) * 0.8; }
+      if (px > canvas.width - rad) { px = canvas.width - rad; vx = -Math.abs(vx) * 0.8; }
+      camY += (Math.max(0, py - 150) - camY) * 0.15;
+
+      const rIdx = Math.floor((py + rad - startY) / cellH), cIdx = Math.floor(px / cellW);
+      if (rIdx >= 0 && rIdx < grid.length && cIdx >= 0 && cIdx < 7) {
+        const b = grid[rIdx][cIdx];
+        if (b && b.alive) {
+          b.curHp--; hp--;
+          vy = -3.8 - Math.random() * 1.4; vx = (Math.random() - 0.5) * 6;
+          if (b.curHp <= 0) {
+            b.alive = false;
+            if (b.mult > 0) roundWin += pickBet * b.mult;
+            if (b.id === 'gift') explode(rIdx, cIdx);
+            if (b.id === 'shroom') { growLevel = Math.min(3, growLevel + 1); scale = [1, 1.5, 2, 2.5][growLevel]; growTimer = 180; }
+            if (b.id === 'upg') { curIdx = Math.min(pickList.length - 1, curIdx + 1); maxHp = pickList[curIdx].hp; hp = maxHp; }
+          }
+        }
+      }
+      if (hp <= 0 || py > startY + grid.length * cellH + 40) {
+        clearInterval(loop); pickRunning = false; document.getElementById('pickSpinBtn').disabled = false;
+        roundWin = Number(roundWin.toFixed(2));
+        if (roundWin > 0) { st.balance = Number(st.balance) + roundWin; if (roundWin > st.best_win) st.best_win = roundWin; notify(`⛏️ Добыто: +${roundWin} GRAM!`, 'ok'); }
+        else notify('Кирка сломалась! Попробуй ещё.', 'err');
+        stEl.innerText = `Итог: +${roundWin} GRAM`; await syncSave(); return;
+      }
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save(); ctx.translate(0, -camY);
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < 7; c++) {
+        const b = grid[r][c]; if (!b.alive) continue;
+        const bx = c * cellW + 1, by = startY + r * cellH + 1, bw = cellW - 2, bh = cellH - 2;
+        ctx.fillStyle = b.color; ctx.fillRect(bx, by, bw, bh);
+        // 2D-верхняя кромка (трава для верхнего слоя или блик породы)
+        ctx.fillStyle = b.hasGrass ? '#2ecc71' : b.top;
+        ctx.fillRect(bx, by, bw, b.hasGrass ? 8 : 4);
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.strokeRect(bx, by, bw, bh);
+        if (b.icon) { ctx.font = '19px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(b.icon, bx + bw / 2, by + 29); }
+        if (b.hp > 1 && b.icon) { ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(b.curHp, bx + bw - 10, by + 12); }
+      }
+    }
+
+    // Отрисовка твоей пиксельной кирки
+    ctx.save(); ctx.translate(px, py); ctx.rotate(angle);
+    const sz = Math.round(40 * scale), curPick = pickList[curIdx], img = pickImages[curPick.id];
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+    } else {
+      ctx.font = `${sz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(curPick.icon, 0, 0);
+    }
+    ctx.restore(); ctx.restore();
+    stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${roundWin.toFixed(2)} GRAM`;
+  }, 16);
+};
