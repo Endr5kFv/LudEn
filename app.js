@@ -2292,3 +2292,174 @@ runPickDrop = function(startPick) {
 
 stylePickPanel();
 syncPickCanvasSize();
+// === ЧЕСТНАЯ ФИЗИКА И 4-ТОЧЕЧНЫЕ ХИТБОКСЫ КИРКИ + ПОЛНЫЙ ВИД БАЛАНСА СНИЗУ ===
+const origStylePick = stylePickPanel;
+stylePickPanel = function() {
+  origStylePick();
+  const ctrl = document.querySelector('.pick-ctrl');
+  if (ctrl && window.innerWidth >= 768) ctrl.style.padding = '8px 16px 10px';
+};
+stylePickPanel();
+
+runPickDrop = function(startPick) {
+  const canvas = document.getElementById('pickCanvas'), ctx = canvas.getContext('2d'), stEl = document.getElementById('pickStatus');
+  syncPickCanvasSize();
+  ctx.imageSmoothingEnabled = false;
+
+  const w = canvas.width, h = canvas.height;
+  const cols = Math.max(7, Math.round(w / 56));
+  const cellW = w / cols, cellH = cellW;
+  const startY = Math.round(h * 0.56);
+
+  function makeWideRow(rIdx) {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      let chosen;
+      if (rIdx === 0) chosen = infiniteBlocks[0];
+      else if (rIdx <= 9) {
+        const stoneChance = 0.18 + (rIdx * 0.065);
+        chosen = Math.random() < stoneChance ? infiniteBlocks[1] : infiniteBlocks[0];
+      } else {
+        const tot = infiniteBlocks.reduce((a, x) => a + x.w, 0);
+        let rnd = Math.random() * tot;
+        chosen = infiniteBlocks[0];
+        for (let bt of infiniteBlocks) { if (rnd < bt.w) { chosen = bt; break; } rnd -= bt.w; }
+      }
+      row.push({ ...chosen, curHp: chosen.hp, alive: true, hasGrass: rIdx === 0 });
+    }
+    return row;
+  }
+
+  const grid = [];
+  for (let r = 0; r < 16; r++) grid.push(makeWideRow(r));
+
+  let curIdx = pickList.findIndex(x => x.id === startPick.id);
+  let hp = startPick.hp, maxHp = startPick.hp;
+  let px = w / 2, py = startY - cellH * 0.8, vx = (Math.random() - 0.5) * 4.5, vy = 2.5;
+  let scale = 1, growLevel = 0, growTimer = 0, roundWin = 0, camY = 0, angle = 0;
+
+  function explode(r0, c0) {
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(grid.length - 1, r0 + 1); r++)
+      for (let c = Math.max(0, c0 - 1); c <= Math.min(cols - 1, c0 + 1); c++) {
+        const b = grid[r][c];
+        if (b && b.alive) { b.alive = false; if (b.mult > 0) roundWin += pickBet * b.mult; }
+      }
+  }
+
+  function hitBlockAt(x, y, side) {
+    const rIdx = Math.floor((y - startY) / cellH);
+    const cIdx = Math.floor(x / cellW);
+    while (grid.length <= rIdx + 12) grid.push(makeWideRow(grid.length));
+    if (rIdx < 0 || cIdx < 0 || cIdx >= cols) return false;
+    const b = grid[rIdx][cIdx];
+    if (!b || !b.alive) return false;
+
+    b.curHp--;
+    hp--;
+
+    if (side === 'bottom') {
+      py = startY + rIdx * cellH - (cellW * 0.42 * scale);
+      vy = -2.3 - Math.random() * 0.9; // Мягкий невысокий отскок вверх
+      vx += (Math.random() - 0.5) * 2.8;
+    } else if (side === 'top') {
+      py = startY + (rIdx + 1) * cellH + (cellW * 0.42 * scale);
+      vy = Math.abs(vy) * 0.6;
+    } else if (side === 'left') {
+      px = (cIdx + 1) * cellW + (cellW * 0.42 * scale);
+      vx = Math.abs(vx) * 0.85 + 0.8;
+    } else if (side === 'right') {
+      px = cIdx * cellW - (cellW * 0.42 * scale);
+      vx = -Math.abs(vx) * 0.85 - 0.8;
+    }
+
+    vx = Math.max(-5.5, Math.min(5.5, vx));
+
+    if (b.curHp <= 0) {
+      b.alive = false;
+      if (b.mult > 0) roundWin += pickBet * b.mult;
+      if (b.id === 'gift') explode(rIdx, cIdx);
+      if (b.id === 'shroom') { growLevel = Math.min(3, growLevel + 1); scale = [1, 1.45, 1.85, 2.2][growLevel]; growTimer = 180; }
+      if (b.id === 'upg') { curIdx = Math.min(pickList.length - 1, curIdx + 1); maxHp = pickList[curIdx].hp; hp = maxHp; }
+    }
+    return true;
+  }
+
+  const speed = pickTurbo ? 2 : 1;
+  const loop = setInterval(async () => {
+    for (let s = 0; s < speed; s++) {
+      if (growTimer > 0 && --growTimer === 0) { scale = 1; growLevel = 0; }
+
+      vy = Math.min(9.5, vy + 0.22); // Плавная гравитация без пролёта сквозь блоки
+      px += vx;
+      const rad = (cellW * 0.42) * scale;
+
+      // Проверка левого и правого хитбокса при движении по X
+      if (px < rad) { px = rad; vx = Math.abs(vx) * 0.85; }
+      else if (px > w - rad) { px = w - rad; vx = -Math.abs(vx) * 0.85; }
+      else if (vx > 0) hitBlockAt(px + rad, py, 'right');
+      else if (vx < 0) hitBlockAt(px - rad, py, 'left');
+
+      py += vy;
+      angle += (vx >= 0 ? 0.12 : -0.12);
+
+      // Не даём кирке улететь высоко вверх в небо!
+      const ceilingY = startY - cellH * 2.2;
+      if (py < ceilingY) { py = ceilingY; vy = Math.abs(vy) * 0.5; }
+
+      // Проверка нижнего и верхнего хитбокса при движении по Y
+      if (vy > 0) hitBlockAt(px, py + rad, 'bottom');
+      else if (vy < 0) hitBlockAt(px, py - rad, 'top');
+
+      camY += (Math.max(0, py - h * 0.42) - camY) * 0.16;
+
+      if (hp <= 0) {
+        clearInterval(loop); pickRunning = false;
+        const sb = document.getElementById('pickSpinBtn'); if (sb) sb.disabled = false;
+        roundWin = Number(roundWin.toFixed(2));
+        if (roundWin > 0) { st.balance = Number(st.balance) + roundWin; if (roundWin > st.best_win) st.best_win = roundWin; notify(`⛏️ Добыто: +${fmtPrice(roundWin)}!`, 'ok'); }
+        else notify('Кирка сломалась! Попробуй ещё.', 'err');
+        stEl.innerText = `Итог: +${fmtPrice(roundWin)}`; await syncSave(); return;
+      }
+    }
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.save(); ctx.translate(0, -camY);
+    ctx.fillStyle = '#74b9ff'; ctx.fillRect(0, 0, w, startY);
+
+    const firstVis = Math.max(0, Math.floor((camY - startY) / cellH) - 1);
+    const lastVis = Math.min(grid.length - 1, Math.ceil((camY + h - startY) / cellH) + 1);
+    const ores = ['coal','iron','gold','redstone','lapis','diamond','emerald'];
+
+    for (let r = firstVis; r <= lastVis; r++) {
+      for (let c = 0; c < cols; c++) {
+        const b = grid[r][c]; if (!b.alive) continue;
+        const bx = c * cellW, by = startY + r * cellH;
+        const tx = r === 0 ? texGrass : ((b.id === 'rock' || ores.includes(b.id)) ? texStone : (b.id === 'dirt' ? texDirt : null));
+        if (tx && tx.complete && tx.naturalWidth > 0) ctx.drawImage(tx, bx, by, cellW, cellH);
+        else { ctx.fillStyle = b.color; ctx.fillRect(bx, by, cellW, cellH); }
+
+        if (ores.includes(b.id) && b.speck) {
+          ctx.fillStyle = b.speck;
+          ctx.fillRect(bx + 9, by + 10, 8, 7); ctx.fillRect(bx + cellW - 19, by + 12, 9, 7);
+          ctx.fillRect(bx + 14, by + cellH - 17, 8, 8); ctx.fillRect(bx + cellW - 17, by + cellH - 15, 7, 7);
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.strokeRect(bx, by, cellW, cellH);
+        if (b.icon && !ores.includes(b.id)) {
+          ctx.font = `${Math.round(cellW * 0.45)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(b.icon, bx + cellW / 2, by + cellH * 0.66);
+        }
+        if (b.hp > 1 && b.id !== 'rock') {
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'right';
+          ctx.fillText(b.curHp, bx + cellW - 5, by + 13);
+        }
+      }
+    }
+
+    ctx.save(); ctx.translate(px, py); ctx.rotate(angle);
+    const sz = Math.round(cellW * 1.15 * scale), curPick = pickList[curIdx], img = pickImages[curPick.id];
+    if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+    else { ctx.font = `${sz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(curPick.icon, 0, 0); }
+    ctx.restore(); ctx.restore();
+
+    stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
+  }, 16);
+};
