@@ -212,4 +212,43 @@ window.startCaseSpin = async function() {
 // Инициализируем обновлённые кейсы при загрузке
 ui();
 renderTapePreview();
+// === УНИКАЛЬНЫЙ ДРОП ДЛЯ КАЖДОГО ИЗ 8 КЕЙСОВ + СЕТКА 4x2 НА ПК ===
+const gridFix = document.createElement('style');
+gridFix.textContent = `@media(min-width:768px){.cases-list{grid-template-columns:repeat(4,1fr)!important;gap:12px}}`;
+document.head.appendChild(gridFix);
+
+const exactCasePools = {
+  free: ['Desk Calendar', 'B-Day Candle', 'Fresh Socks', 'Candy Cane', 'Lol Pop', 'Ice Cream', 'Pet Snake'],
+  start: ['Desk Calendar', 'B-Day Candle', 'Fresh Socks', 'Candy Cane', 'Lol Pop', 'Ice Cream', 'Ice Cream Cone', 'Homemade Cake', 'Xmas Stocking', 'Happy Brownie'],
+  snake: ['Pet Snake', 'Lunar Snake', 'Snake Box', 'Bow Tie', 'Tama Gadget', 'Snoop Dogg', 'Pretty Posy'],
+  summer: ['Surfboard', 'Pretty Posy', 'Snoop Dogg', 'Tama Gadget', 'Backpack', 'Mask', 'Mad Pumpkin'],
+  mystic: ['Mad Pumpkin', 'Mask', 'Backpack', 'Torch of Freedom', 'Low Rider', 'Pink Flamingo', 'Artisan Brick'],
+  lux: ['Low Rider', 'Pink Flamingo', 'Artisan Brick', 'Diamond Ring', 'Light Sword', 'Resistance Dog'],
+  epic: ['Artisan Brick', 'Diamond Ring', 'Light Sword', 'Resistance Dog', 'Money Pot', 'Astral Shard'],
+  pepe: ['Light Sword', 'Resistance Dog', 'Money Pot', 'Astral Shard', 'Plush Pepe']
+};
+
+window.getCasePool = function(caseObj) {
+  const names = exactCasePools[caseObj.id] || exactCasePools.start;
+  const matched = allNfts.filter(it => names.includes(it.name));
+  return matched.length ? matched : allNfts.slice(0, 10);
+};
+
+// Перепривязываем клики и отрисовку 8 кейсов
+document.addEventListener('click', (e) => {
+  const card = e.target.closest('.case-card');
+  if (!card) return;
+  const title = card.querySelector('b')?.innerText || '';
+  const found = caseTypes.find(c => title.includes(c.name.replace(/^[^\s]+\s/, '')));
+  if (found) {
+    selectedCaseId = found.id;
+    document.getElementById('curCaseName').innerText = found.name;
+    document.getElementById('curCaseSub').innerText = found.sub;
+    ui();
+    renderTapePreview();
+  }
+}, true);
+
+ui();
+renderTapePreview();
 
