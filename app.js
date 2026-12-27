@@ -1775,6 +1775,3 @@ runPickDrop = function(startPick) {
     stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
   }, 16);
 };
-const texDirt  = new Image(); texDirt.src  = 'img/Кирка/1008533095.webp';
-const texStone = new Image(); texStone.src = 'img/Кирка/5823103225.png';
-const texGrass = new Image(); texGrass.src = 'img/Кирка/5a428173b2a34af67b...jpg'; // впиши полное имя третьего файла из папки img/Кирка/
