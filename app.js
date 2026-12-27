@@ -2652,3 +2652,35 @@ CanvasRenderingContext2D.prototype.fillRect = function(x, y, w, h) {
   }
   _origFillRect.call(this, x, y, w, h);
 };
+// === КОМПАКТНАЯ НИЖНЯЯ ПАНЕЛЬ С КНОПКОЙ ЗВУКА И БЕЗ ОБРЕЗКИ ===
+stylePickPanel = function() {
+  const ctrl = document.querySelector('.pick-ctrl');
+  if (!ctrl) return;
+  const isMob = window.innerWidth < 768;
+  ctrl.style.cssText = `padding:8px 14px ${isMob ? '94px' : '12px'};background:linear-gradient(180deg,#1c1612,#120e0b);border-top:2px solid #3a2c20;display:flex;flex-direction:column;gap:6px;flex-shrink:0`;
+  ctrl.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+      <div style="display:flex;gap:8px">
+        <button class="p-circle" id="pickTurboBtn" style="width:38px;height:38px" onclick="togglePickTurbo()" title="Турбо">≫</button>
+        <button class="p-circle" style="width:38px;height:38px" onclick="document.getElementById('pickRulesMod').classList.add('on')" title="Правила">📜</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="p-circle" style="width:42px;height:42px;font-size:20px;border-radius:12px" onclick="changePickBet(-5)">−</button>
+        <button class="p-spin" id="pickSpinBtn" style="width:62px;height:62px;font-size:26px;background:rgba(255,255,255,.07);border:3px solid #fff" onclick="startPickRound()">↻</button>
+        <button class="p-circle" style="width:42px;height:42px;font-size:20px;border-radius:12px" onclick="changePickBet(5)">+</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;width:84px">
+        <button class="p-circle" id="pickMuteBtn" style="width:38px;height:38px" onclick="togglePickMute()" title="Звук">${pickMuted ? '🔇' : '🔊'}</button>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding-top:2px">
+      <div><div style="font-size:10px;color:#b8b0a8;font-weight:800">БАЛАНС (${displayCurrency})</div><b id="pickBalLbl" style="font-size:14px">${formatMoney(st.balance)}</b></div>
+      <div style="text-align:right"><div style="font-size:10px;color:#b8b0a8;font-weight:800">СТАВКА</div><b id="pickBetLbl" style="font-size:14px;color:var(--gold)">${fmtPrice(pickBet)}</b></div>
+    </div>
+  `;
+  const tb = document.getElementById('pickTurboBtn');
+  if (tb && pickTurbo) { tb.style.background = 'var(--gold)'; tb.style.color = '#000'; }
+};
+
+stylePickPanel();
+syncPickCanvasSize();
