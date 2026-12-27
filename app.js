@@ -1566,3 +1566,88 @@ loadLeaderboard = async function() {
 };
 
 ui();
+// === ЧЕСТНАЯ АВТОРИЗАЦИЯ ИГРОКА И ОБЩИЙ ТОП ИЗ SUPABASE ===
+async function initRealUser() {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  let realUser = null;
+  if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+    realUser = tg.initDataUnsafe.user;
+  }
+
+  if (realUser && realUser.id) {
+    currentUser = {
+      id: Number(realUser.id),
+      username: realUser.username || '',
+      first_name: realUser.first_name || 'Игрок',
+      photo_url: realUser.photo_url || ''
+    };
+  } else {
+    // Если открыто не из Telegram, создаём уникальный гостевой ID, а не админский
+    let guestId = localStorage.getItem('ludGuestId');
+    if (!guestId) {
+      guestId = Math.floor(100000000 + Math.random() * 899999999);
+      localStorage.setItem('ludGuestId', guestId);
+    }
+    currentUser = { id: Number(guestId), username: '', first_name: 'Гость', photo_url: '' };
+  }
+
+  // Строго скрываем админку у всех, кроме ADMIN_ID (5095630797)
+  const isAdmin = (Number(currentUser.id) === Number(ADMIN_ID));
+  const admBtn = document.getElementById('adminOpenBtn');
+  if (admBtn) admBtn.style.display = isAdmin ? 'block' : 'none';
+  if (!isAdmin) cMod('aMod');
+
+  // Обновляем шапку и Профиль реальными данными этого аккаунта
+  if (currentUser.photo_url) {
+    if (document.getElementById('topAva')) document.getElementById('topAva').innerHTML = `<img src="${currentUser.photo_url}">`;
+    if (document.getElementById('pAva')) document.getElementById('pAva').innerHTML = `<img src="${currentUser.photo_url}">`;
+  }
+  if (document.getElementById('pName')) document.getElementById('pName').innerText = currentUser.first_name + (currentUser.username ? ' (@' + currentUser.username + ')' : '');
+  if (document.getElementById('pId')) document.getElementById('pId').innerText = 'ID: ' + currentUser.id;
+
+  // Загружаем или создаём профиль этого игрока в Supabase
+  try {
+    const rows = await sbReq('players?id=eq.' + currentUser.id);
+    if (rows && rows.length > 0) {
+      st = { ...st, ...rows[0] };
+      await sbReq('players?id=eq.' + currentUser.id, 'PATCH', {
+        username: currentUser.username,
+        first_name: currentUser.first_name
+      });
+    } else {
+      st = {
+        balance: 100, turnover: 0, best_win: 0, cases_opened: 0,
+        shields: 0, coupons: 0, parts: 0, fog_hp: 1000, last_free_case: 0,
+        inv: [], unl: { cases: true, kotost: false, artur: false, fog: false, misterp: false, svarshik: false },
+        referrer_id: null, ref_earned: 0, is_banned: false
+      };
+      const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '';
+      if (startParam.startsWith('ref_')) {
+        const refId = parseInt(startParam.replace('ref_', ''));
+        if (refId && refId !== currentUser.id) {
+          st.balance = 105;
+          st.referrer_id = refId;
+          const rr = await sbReq('players?id=eq.' + refId);
+          if (rr && rr.length > 0) {
+            await sbReq('players?id=eq.' + refId, 'PATCH', {
+              balance: Number(rr[0].balance) + 5,
+              ref_earned: Number(rr[0].ref_earned || 0) + 5
+            });
+          }
+          notify('Бонус по реф-ссылке: +5 GRAM!', 'ok');
+        }
+      }
+      await sbReq('players', 'POST', [{
+        id: currentUser.id,
+        username: currentUser.username,
+        first_name: currentUser.first_name,
+        ...st
+      }]);
+    }
+  } catch (e) {}
+
+  ui();
+  loadLeaderboard();
+}
+
+initRealUser();
