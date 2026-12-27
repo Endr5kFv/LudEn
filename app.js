@@ -2684,3 +2684,14 @@ stylePickPanel = function() {
 
 stylePickPanel();
 syncPickCanvasSize();
+// === ЖЕСТКИЙ ФИКС ВЫСОТЫ ПАНЕЛИ НА ПК ===
+const pcBottomFix = document.createElement('style');
+pcBottomFix.textContent = `
+  @media(min-width:768px){
+    #t-pick .pick-wrap{height:calc(100vh - 122px)!important}
+    #t-pick .pick-ctrl{padding:6px 14px 8px!important;gap:4px!important}
+  }
+`;
+document.head.appendChild(pcBottomFix);
+stylePickPanel();
+setTimeout(syncPickCanvasSize, 60);
