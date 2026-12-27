@@ -1649,5 +1649,12 @@ async function initRealUser() {
   ui();
   loadLeaderboard();
 }
+pickList[0].w = 68;   // Крест — 68%
+pickList[1].w = 14;   // Деревянная — 14%
+pickList[2].w = 8;    // Каменная — 8%
+pickList[3].w = 5;    // Железная — 5%
+pickList[4].w = 3;    // Золотая — 3%
+pickList[5].w = 1.5;  // Алмазная — 1.5%
+pickList[6].w = 0.5;  // Незеритовая — 0.5%
 
 initRealUser();
