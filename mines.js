@@ -588,4 +588,14 @@ window.renderMinesUI = function() {
     btn.innerText = s.mode === 'AUTO' ? `Запустить авто (${s.autoRounds} раундов)` : 'Начать игру';
   }
 };
+window.selG = function(id, n, o, u) {
+  if (id === 'mines') {
+    if (!u) { notify(`❌ Игра «${n}» закрыта! (${o})`, 'err'); return; }
+    ensureMinesReady();
+    renderMinesUI();
+    swTab('mines');
+    return;
+  }
+  if (typeof prevSelGForMines === 'function') prevSelGForMines(id, n, o, u);
+};
 
