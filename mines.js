@@ -598,4 +598,34 @@ window.selG = function(id, n, o, u) {
   }
   if (typeof prevSelGForMines === 'function') prevSelGForMines(id, n, o, u);
 };
+// === ПРИНУДИТЕЛЬНЫЕ СТИЛИ ДЛЯ «💣 МИН» (СЕТКА 5x5 И ПАНЕЛЬ) ===
+(function() {
+  const mCss = document.createElement('style');
+  mCss.textContent = `
+    .m-wrap{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+    .m-top{display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:10px 14px;border-radius:16px;border:1px solid #2a2f47;gap:8px}
+    .m-mult-pill{background:var(--card2);padding:6px 12px;border-radius:12px;font-weight:800;font-size:12px;color:var(--gold);border:1px solid rgba(254,202,87,.25);text-align:center;flex:1}
+    .m-grid{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:8px!important;background:var(--card);padding:12px;border-radius:20px;border:1px solid #2a2f47;width:100%}
+    .m-cell{aspect-ratio:1/1!important;min-height:52px;background:var(--card2);border:1px solid #353b59;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;transition:transform .12s,background .15s,border-color .15s;box-shadow:0 4px 0 #151826}
+    .m-cell:hover{border-color:var(--acc)}
+    .m-cell:active{transform:translateY(2px)}
+    .m-cell.auto-sel{border:2px solid var(--acc);background:rgba(124,105,239,.25)}
+    .m-cell.gem{background:linear-gradient(180deg,#1b3b2b,#132a1f);border-color:var(--green);box-shadow:0 0 14px rgba(46,213,115,.25);cursor:default}
+    .m-cell.boom{background:linear-gradient(180deg,#4a1920,#2e0f14);border-color:var(--red);box-shadow:0 0 16px rgba(255,71,87,.35);cursor:default}
+    .m-cell.dim{opacity:.42;cursor:default}
+    .m-panel{background:var(--card);padding:14px;border-radius:20px;border:1px solid #2a2f47;display:flex;flex-direction:column;gap:10px}
+    .m-seg{display:flex;background:var(--bg);padding:4px;border-radius:14px;gap:4px}
+    .m-seg button{flex:1;padding:8px;border:none;border-radius:10px;background:transparent;color:var(--hint);font-weight:800;font-size:12px;cursor:pointer}
+    .m-seg button.on{background:var(--card2);color:#fff}
+    .m-bet-row{display:flex;align-items:center;gap:6px;background:var(--bg);padding:8px 12px;border-radius:14px;border:1px solid #2a2f47}
+    .m-bet-row input{flex:1;min-width:0;background:transparent;border:none;color:#fff;font-weight:800;font-size:15px;outline:none}
+    .m-qbtn{padding:6px 10px;border:none;border-radius:8px;background:var(--card2);color:#cfd6f2;font-weight:800;font-size:11px;cursor:pointer}
+    .m-cnt-box{display:flex;align-items:center;justify-content:space-between;background:var(--bg);padding:8px 12px;border-radius:14px;border:1px solid #2a2f47}
+    .m-nft-bar{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+    .m-nft-chip{flex-shrink:0;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:var(--bg);border:1px solid #2a2f47;cursor:pointer;font-size:12px;font-weight:700}
+    .m-nft-chip.on{border-color:var(--gold);background:rgba(254,202,87,.15)}
+    .m-nft-chip img{width:28px;height:28px;object-fit:contain}
+  `;
+  document.head.appendChild(mCss);
+})();
 
