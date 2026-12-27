@@ -1,4 +1,9 @@
 // === ЧАСТЬ 2: ИНТЕРФЕЙС, РУЧНОЙ/АВТО РЕЖИМЫ И ТАБЛИЦА КОЭФФИЦИЕНТОВ «МИН» ===
+window.mState = {
+  betType: 'BAL', mode: 'MANUAL', betGram: 10, nftIdx: -1, mines: 3,
+  turbo: false, active: false, autoRunning: false, autoRounds: 5,
+  autoSelected: [], board: [], opened: [], lockedBetGram: 0
+};
 function buildMinesScreen() {
   const root = document.getElementById('dynamic-root');
   if (!root || document.getElementById('t-mines')) return;
