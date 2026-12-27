@@ -1659,9 +1659,9 @@ pickList[6].w = 0.5;  // Незеритовая — 0.5%
 
 initRealUser();
 // === ПОДКЛЮЧЕНИЕ РЕАЛЬНЫХ 2D-ТЕКСТУР ЗЕМЛИ, ТРАВЫ И КАМНЯ ===
-const texGrass = new Image(); texGrass.src = 'img/Кирка/grass.png';
-const texDirt = new Image();  texDirt.src  = 'img/Кирка/dirt.png';
-const texStone = new Image(); texStone.src = 'img/Кирка/stone.png';
+const texDirt  = new Image(); texDirt.src  = 'img/Кирка/1008533095.webp';
+const texStone = new Image(); texStone.src = 'img/Кирка/5823103225.png';
+const texGrass = new Image(); texGrass.src = 'img/Кирка/5a428173b2a34af67b...jpg'; // впиши полное имя третьего файла из папки img/Кирка/
 
 const origRunPick = runPickDrop;
 runPickDrop = function(startPick) {
