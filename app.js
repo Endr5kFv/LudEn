@@ -2702,3 +2702,24 @@ pcBottomFix.textContent = `
   }
 `;
 setTimeout(syncPickCanvasSize, 60);
+// === ЧЕСТНЫЙ РАНДОМ БЕЗ ГАРАНТА И БЕЗ СЧЁТЧИКА (1/7) ===
+rollPickaxe = function() {
+  const tot = pickList.reduce((a, x) => a + x.w, 0);
+  let r = Math.random() * tot;
+  for (let p of pickList) {
+    if (r < p.w) return p;
+    r -= p.w;
+  }
+  return pickList[0];
+};
+
+// Перехватываем обновление текста, чтобы убрать "(1/7)" при выпадении Креста
+const pickStatusEl = document.getElementById('pickStatus');
+if (pickStatusEl) {
+  const obs = new MutationObserver(() => {
+    if (pickStatusEl.innerText.includes('Крест (')) {
+      pickStatusEl.innerText = '❌ Крест';
+    }
+  });
+  obs.observe(pickStatusEl, { childList: true, characterData: true, subtree: true });
+}
