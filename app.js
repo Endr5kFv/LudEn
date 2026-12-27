@@ -2695,3 +2695,10 @@ pcBottomFix.textContent = `
 document.head.appendChild(pcBottomFix);
 stylePickPanel();
 setTimeout(syncPickCanvasSize, 60);
+pcBottomFix.textContent = `
+  @media(min-width:768px){
+    #t-pick .pick-wrap{height:100%!important}
+    #t-pick .pick-ctrl{padding:6px 14px 10px!important;gap:4px!important}
+  }
+`;
+setTimeout(syncPickCanvasSize, 60);
