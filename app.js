@@ -1927,3 +1927,130 @@ const pCtrl = document.querySelector('.pick-ctrl');
 if (pCtrl) pCtrl.style.paddingBottom = '95px';
 const pSt = document.getElementById('pickStatus');
 if (pSt) pSt.style.cssText = 'font-size:13px;text-align:center;flex:1;padding:0 6px';
+// === ПК-ОФОРМЛЕНИЕ В СТИЛЕ РЕФЕРЕНСА + ТЕКСТУРЫ НА БАРАБАНЕ ===
+texGrass.src = 'img/Кирка/5a428173b2a34af67b0f9ac4a292cbf7.jpg';
+
+const pickStyleFix = document.createElement('style');
+pickStyleFix.textContent = `
+  @media(min-width:768px){
+    #t-pick{max-width:100%!important;padding:0!important;background:radial-gradient(circle at 18% 50%,rgba(124,105,239,.16),transparent 42%),radial-gradient(circle at 82% 50%,rgba(46,213,115,.12),transparent 42%),#0b0d14;position:relative;overflow:hidden}
+    #t-pick::before,#t-pick::after{content:'LudEn';position:absolute;top:50%;transform:translateY(-50%);font-size:54px;font-weight:900;letter-spacing:4px;color:rgba(124,105,239,.14);pointer-events:none}
+    #t-pick::before{left:8%}
+    #t-pick::after{right:8%}
+    #t-pick .pick-wrap{max-width:440px;height:calc(100vh - 82px);border-radius:0;border-top:none;border-bottom:none;display:flex;flex-direction:column;box-shadow:0 0 50px rgba(0,0,0,.85)}
+    #t-pick #pickCanvas{flex:1;height:auto!important}
+  }
+`;
+document.head.appendChild(pickStyleFix);
+
+let pickMuted = false;
+function togglePickMute() {
+  pickMuted = !pickMuted;
+  const mb = document.getElementById('pickMuteBtn');
+  if (mb) mb.innerText = pickMuted ? '🔇' : '🔊';
+}
+
+stylePickPanel = function() {
+  const ctrl = document.querySelector('.pick-ctrl');
+  if (!ctrl) return;
+  const isMob = window.innerWidth < 768;
+  ctrl.style.cssText = `padding:12px 16px ${isMob ? '92px' : '16px'};background:linear-gradient(180deg,#1c1612,#120e0b);border-top:2px solid #3a2c20;display:flex;flex-direction:column;gap:8px`;
+  ctrl.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="p-circle" id="pickTurboBtn" onclick="togglePickTurbo()" title="Турбо">≫</button>
+        <button class="p-circle" onclick="document.getElementById('pickRulesMod').classList.add('on')" title="Правила">📜</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <button class="p-circle" style="width:46px;height:46px;font-size:22px;border-radius:12px" onclick="changePickBet(-5)">−</button>
+        <button class="p-spin" id="pickSpinBtn" style="width:76px;height:76px;font-size:32px;background:rgba(255,255,255,.07);border:3px solid #fff" onclick="startPickRound()">↻</button>
+        <button class="p-circle" style="width:46px;height:46px;font-size:22px;border-radius:12px" onclick="changePickBet(5)">+</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;justify-content:flex-end">
+        <div style="height:42px"></div>
+        <button class="p-circle" id="pickMuteBtn" onclick="togglePickMute()" title="Звук">🔊</button>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding-top:4px">
+      <div><div style="font-size:10px;color:#b8b0a8;font-weight:800">БАЛАНС (${displayCurrency})</div><b id="pickBalLbl" style="font-size:15px">${formatMoney(st.balance)}</b></div>
+      <div style="text-align:right"><div style="font-size:10px;color:#b8b0a8;font-weight:800">СТАВКА</div><b id="pickBetLbl" style="font-size:15px;color:var(--gold)">${fmtPrice(pickBet)}</b></div>
+    </div>
+  `;
+};
+
+drawPickDrum = function(ctx, w, h, curItem, nextItem, offsetRatio) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = false;
+
+  // Небо и дальние горы
+  const sky = ctx.createLinearGradient(0, 0, 0, 260);
+  sky.addColorStop(0, '#6bb5ff'); sky.addColorStop(1, '#bce0fd');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, 260);
+
+  ctx.fillStyle = 'rgba(130, 175, 220, 0.55)';
+  ctx.beginPath(); ctx.moveTo(0, 248); ctx.lineTo(95, 165); ctx.lineTo(195, 248); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(180, 248); ctx.lineTo(310, 130); ctx.lineTo(400, 210); ctx.lineTo(400, 248); ctx.fill();
+
+  // Парящий остров слева сверху с подарочком
+  ctx.fillStyle = '#689f38'; ctx.fillRect(22, 42, 78, 10);
+  ctx.fillStyle = '#795548'; ctx.fillRect(30, 52, 62, 15); ctx.fillRect(42, 67, 38, 10);
+  ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎁', 60, 38);
+
+  // Реальные текстуры травы, земли и камня под барабаном
+  const cellW = w / 7, startY = 248;
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 7; c++) {
+      const bx = c * cellW, by = startY + r * 44;
+      const isStone = (r > 0 && ((c + r) % 2 === 0 || r >= 2));
+      const tx = r === 0 ? texGrass : (isStone ? texStone : texDirt);
+      if (tx && tx.complete && tx.naturalWidth > 0) {
+        ctx.drawImage(tx, bx, by, cellW, 44);
+      } else {
+        ctx.fillStyle = isStone ? '#7f8c8d' : '#795548'; ctx.fillRect(bx, by, cellW, 44);
+        if (r === 0) { ctx.fillStyle = '#4cd137'; ctx.fillRect(bx, by, cellW, 9); }
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.strokeRect(bx, by, cellW, 44);
+    }
+  }
+
+  // Круглый барабан с красными шевронами сверху/снизу и зелёными стрелками по бокам
+  const cx = w / 2, cy = 178, R = 68;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = '#1e2235'; ctx.fill();
+  ctx.lineWidth = 11; ctx.strokeStyle = '#464f70'; ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#141724'; ctx.stroke();
+
+  // Красные шевроны ^ и v на ободе барабана
+  ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - 10, cy - R + 12); ctx.lineTo(cx, cy - R + 5); ctx.lineTo(cx + 10, cy - R + 12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 10, cy + R - 12); ctx.lineTo(cx, cy + R - 5); ctx.lineTo(cx + 10, cy + R - 12); ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(cx, cy, R - 8, 0, Math.PI * 2); ctx.clip();
+  const drawSlot = (item, yPos) => {
+    if (!item) return;
+    const img = pickImages[item.id];
+    if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, cx - 28, yPos - 28, 56, 56);
+    else if (item.id === 'cross') {
+      ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - 18, yPos - 18); ctx.lineTo(cx + 18, yPos + 18);
+      ctx.moveTo(cx + 18, yPos - 18); ctx.lineTo(cx - 18, yPos + 18); ctx.stroke();
+    } else {
+      ctx.font = '38px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(item.icon, cx, yPos);
+    }
+  };
+  const shift = offsetRatio * 95;
+  drawSlot(curItem, cy + shift);
+  if (nextItem) drawSlot(nextItem, cy - 95 + shift);
+  ctx.restore();
+
+  ctx.fillStyle = '#2ed573'; ctx.strokeStyle = '#10ac84'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - R + 16, cy); ctx.lineTo(cx - R + 2, cy - 10); ctx.lineTo(cx - R + 2, cy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + R - 16, cy); ctx.lineTo(cx + R - 2, cy - 10); ctx.lineTo(cx + R - 2, cy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+};
+
+stylePickPanel();
+setTimeout(() => {
+  const c = document.getElementById('pickCanvas');
+  if (c) drawPickDrum(c.getContext('2d'), c.width, c.height, pickList[0], null, 0);
+}, 300);
