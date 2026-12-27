@@ -425,4 +425,19 @@ window.ui = function() {
   if (prevUiForMines) prevUiForMines();
   if (document.getElementById('t-mines')?.classList.contains('on')) renderMinesUI();
 };
+if (!window.mState) {
+  window.mState = {
+    betType: 'BAL', mode: 'MANUAL', betGram: 10, nftIdx: -1, mines: 3,
+    turbo: false, active: false, autoRunning: false, autoRounds: 5,
+    autoSelected: [], board: [], opened: [], lockedBetGram: 0
+  };
+}
+if (!window.calcMinesMult) {
+  window.calcMinesMult = function(minesCount, gemsOpened) {
+    if (gemsOpened <= 0) return 1.0;
+    let prob = 1.0;
+    for (let i = 0; i < gemsOpened; i++) prob *= (25 - minesCount - i) / (25 - i);
+    return Number((0.96 / prob).toFixed(2));
+  };
+}
 
