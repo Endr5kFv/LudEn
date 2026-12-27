@@ -251,4 +251,37 @@ document.addEventListener('click', (e) => {
 
 ui();
 renderTapePreview();
+// === ПРИНУДИТЕЛЬНАЯ ОТРИСОВКА 8 НОВЫХ КЕЙСОВ В UI() ===
+const _prevUiBeforeCases = window.ui;
+window.ui = function() {
+  if (_prevUiBeforeCases) _prevUiBeforeCases();
+  const cList = document.getElementById('casesList');
+  if (cList && window.caseTypes) {
+    cList.innerHTML = window.caseTypes.map(c => `
+      <div class="case-card ${c.id === selectedCaseId ? 'sel' : ''}" onclick="selectCase('${c.id}')">
+        <b style="font-size:14px;display:block">${c.name}</b>
+        <span style="font-size:11px;color:var(--hint);margin-top:3px;display:block">${c.sub}</span>
+        <span class="case-price">${c.price === 0 ? 'БЕСПЛАТНО' : fmtPrice(c.price)}</span>
+      </div>
+    `).join('');
+  }
+  const curC = window.caseTypes && window.caseTypes.find(x => x.id === selectedCaseId);
+  const sb = document.getElementById('spinCaseBtn');
+  if (curC && sb && !isSpinning && curC.id !== 'free') {
+    sb.innerText = `ОТКРЫТЬ ЗА ${fmtPrice(curC.price)}`;
+  }
+};
+
+window.selectCase = function(id) {
+  if (typeof isSpinning !== 'undefined' && isSpinning) return;
+  selectedCaseId = id;
+  const curC = window.caseTypes.find(x => x.id === id) || window.caseTypes[0];
+  if (document.getElementById('curCaseName')) document.getElementById('curCaseName').innerText = curC.name;
+  if (document.getElementById('curCaseSub')) document.getElementById('curCaseSub').innerText = curC.sub;
+  window.ui();
+  renderTapePreview();
+};
+
+window.ui();
+renderTapePreview();
 
