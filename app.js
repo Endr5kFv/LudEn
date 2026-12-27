@@ -1505,3 +1505,64 @@ runPickDrop = function(startPick) {
     stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${roundWin.toFixed(2)} GRAM`;
   }, 16);
 };
+// === ЕДИНАЯ ВАЛЮТА (GRAM / ЗВЁЗДЫ) ВО ВСЕЙ ИГРЕ + 10 ВЕРХНИХ РЯДОВ ЗЕМЛИ И КАМНЯ ===
+function fmtPrice(gramVal) {
+  const n = Number(gramVal) || 0;
+  if (displayCurrency === 'STARS') return Math.round(n * starRate).toLocaleString('ru-RU') + ' ⭐';
+  return n.toFixed(1).replace(/\.0$/, '') + ' GRAM';
+}
+
+// Первые 10 рядов (0..9) — чисто трава, земля и камень; с 10-го ряда — руды и редкие призы
+genMineRow = function(rowIdx) {
+  const row = [];
+  let pool;
+  if (rowIdx <= 3) pool = [infiniteBlocks[0]]; // Ряды 0-3: земля (0-й с травой)
+  else if (rowIdx <= 9) pool = [infiniteBlocks[1]]; // Ряды 4-9: чистый камень
+  else pool = infiniteBlocks; // С 10-го ряда: руда и призы
+
+  const tot = pool.reduce((a, x) => a + x.w, 0);
+  for (let c = 0; c < 7; c++) {
+    let rnd = Math.random() * tot, chosen = pool[0];
+    for (let bt of pool) { if (rnd < bt.w) { chosen = bt; break; } rnd -= bt.w; }
+    row.push({ ...chosen, curHp: chosen.hp, alive: true, hasGrass: rowIdx === 0 });
+  }
+  return row;
+};
+
+// Пересчёт всех цен, кнопок, инвентаря, ставок и Топа в выбранную валюту (GRAM или ⭐)
+const prevUiWithPick = ui;
+ui = function() {
+  prevUiWithPick();
+
+  if (document.getElementById('refEarn')) document.getElementById('refEarn').innerText = fmtPrice(st.ref_earned || 0);
+  if (document.getElementById('stTurn')) document.getElementById('stTurn').innerText = fmtPrice(st.turnover);
+  if (document.getElementById('stBest')) document.getElementById('stBest').innerText = fmtPrice(st.best_win);
+
+  const curC = caseTypes.find(x => x.id === selectedCaseId);
+  const sb = document.getElementById('spinCaseBtn');
+  if (curC && sb && !isSpinning && curC.id !== 'free') {
+    sb.innerText = `ОТКРЫТЬ ЗА ${fmtPrice(curC.price)}`;
+  }
+
+  const cList = document.getElementById('casesList');
+  if (cList) {
+    cList.innerHTML = caseTypes.map(c => `<div class="case-card ${c.id === selectedCaseId ? 'sel' : ''}" onclick="selectCase('${c.id}')"><b style="font-size:14px;display:block">${c.name}</b><span style="font-size:11px;color:var(--hint);margin-top:3px;display:block">${c.sub}</span><span class="case-price">${c.price === 0 ? 'БЕСПЛАТНО' : fmtPrice(c.price)}</span></div>`).join('');
+  }
+
+  const nftGrid = document.getElementById('nftGrid');
+  if (nftGrid && st.inv) {
+    nftGrid.innerHTML = st.inv.map((it, idx) => `<div class="nft-item"><img src="${it.img}"><span style="font-weight:700;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%">${it.name}</span><button class="sell-mini" onclick="askSellOne(${idx})">Продать ${fmtPrice(it.price)}</button></div>`).join('');
+  }
+
+  const pbet = document.getElementById('pickBetLbl');
+  if (pbet) pbet.innerText = fmtPrice(pickBet);
+};
+
+loadLeaderboard = async function() {
+  try {
+    const data = await sbReq('players?select=id,first_name,username,turnover&order=turnover.desc&limit=20');
+    document.getElementById('lbList').innerHTML = data.map((r, idx) => `<div class="lb-item ${r.id === currentUser.id ? 'lb-me' : ''}"><div><b>#${idx + 1}</b> ${r.first_name || r.username || ('ID ' + r.id)}</div><div style="font-weight:800;color:var(--gold)">${fmtPrice(r.turnover)}</div></div>`).join('');
+  } catch (e) {}
+};
+
+ui();
