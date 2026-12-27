@@ -2723,3 +2723,13 @@ if (pickStatusEl) {
   });
   obs.observe(pickStatusEl, { childList: true, characterData: true, subtree: true });
 }
+// === ТОЧНАЯ ОБРЕЗКА ВЕРСТАКА (БЕЗ ЗАХВАТА НИЖНЕЙ И ПРАВОЙ ГРАНИ) ===
+rawCraft.onload = function() {
+  const off = document.createElement('canvas');
+  off.width = 64; off.height = 64;
+  const octx = off.getContext('2d');
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(rawCraft, 16, 16, rawCraft.naturalWidth * 0.39, rawCraft.naturalHeight * 0.39, 0, 0, 64, 64);
+  texCraftTile = off;
+};
+if (rawCraft.complete && rawCraft.naturalWidth > 0) rawCraft.onload();
