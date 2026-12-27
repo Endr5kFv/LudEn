@@ -1191,3 +1191,174 @@ runPickDrop = function(startPick) {
     stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${roundWin.toFixed(2)} GRAM`;
   }, 16);
 };
+// === КРУГЛЫЙ ПИКСЕЛЬНЫЙ БАРАБАН В СТИЛЕ РЕФЕРЕНСА ===
+function drawPickDrum(ctx, w, h, curItem, nextItem, offsetRatio) {
+  ctx.clearRect(0, 0, w, h);
+  // Небо и пиксельные облака/остров на фоне
+  const sky = ctx.createLinearGradient(0, 0, 0, 260);
+  sky.addColorStop(0, '#6bb5ff'); sky.addColorStop(1, '#bce0fd');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, 260);
+
+  // Пиксельный парящий остров слева сверху
+  ctx.fillStyle = '#689f38'; ctx.fillRect(22, 36, 76, 10);
+  ctx.fillStyle = '#795548'; ctx.fillRect(30, 46, 60, 14); ctx.fillRect(42, 60, 36, 10);
+
+  // Пиксельная земля и камень снизу под барабаном
+  const cellW = w / 7, startY = 248;
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 7; c++) {
+      const bx = c * cellW, by = startY + r * 44;
+      const isStone = (r > 1 && (c + r) % 2 === 0);
+      ctx.fillStyle = isStone ? '#8d99ae' : '#c86d2d';
+      ctx.fillRect(bx + 1, by + 1, cellW - 2, 42);
+      if (r === 0) {
+        ctx.fillStyle = '#4cd137'; ctx.fillRect(bx + 1, by + 1, cellW - 2, 9);
+        ctx.fillStyle = '#44bd32'; ctx.fillRect(bx + 6, by + 10, 12, 4);
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.strokeRect(bx + 1, by + 1, cellW - 2, 42);
+    }
+  }
+
+  // Круглый металлический барабан по центру
+  const cx = w / 2, cy = 178, R = 66;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = '#1e2235'; ctx.fill();
+  ctx.lineWidth = 10; ctx.strokeStyle = '#3b4262'; ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#141724'; ctx.stroke();
+
+  // Внутреннее окно барабана (обрезка по кругу)
+  ctx.beginPath(); ctx.arc(cx, cy, R - 7, 0, Math.PI * 2); ctx.clip();
+
+  const drawSlot = (item, yPos) => {
+    if (!item) return;
+    const img = pickImages[item.id];
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, cx - 28, yPos - 28, 56, 56);
+    } else if (item.id === 'cross') {
+      ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx - 18, yPos - 18); ctx.lineTo(cx + 18, yPos + 18);
+      ctx.moveTo(cx + 18, yPos - 18); ctx.lineTo(cx - 18, yPos + 18); ctx.stroke();
+    } else {
+      ctx.font = '38px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(item.icon, cx, yPos);
+    }
+  };
+
+  const shift = offsetRatio * 95;
+  drawSlot(curItem, cy + shift);
+  if (nextItem) drawSlot(nextItem, cy - 95 + shift);
+  ctx.restore();
+
+  // Две зелёные треугольные стрелки по бокам барабана
+  ctx.fillStyle = '#2ed573'; ctx.strokeStyle = '#10ac84'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx - R + 16, cy); ctx.lineTo(cx - R + 2, cy - 10); ctx.lineTo(cx - R + 2, cy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx + R - 16, cy); ctx.lineTo(cx + R - 2, cy - 10); ctx.lineTo(cx + R - 2, cy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+// === ЗАПУСК ПРОКРУТКИ КРУГЛОГО БАРАБАНА И ПАНЕЛЬ КАК НА РЕФЕРЕНСЕ ===
+function stylePickPanel() {
+  const ctrl = document.querySelector('.pick-ctrl');
+  if (!ctrl) return;
+  ctrl.style.cssText = 'padding:14px 16px;background:linear-gradient(180deg,#1c1612,#120e0b);border-top:2px solid #3a2c20;display:flex;flex-direction:column;gap:10px';
+  ctrl.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;width:100%">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="p-circle" id="pickTurboBtn" onclick="togglePickTurbo()" title="Турбо">≫</button>
+        <button class="p-circle" onclick="document.getElementById('pickRulesMod').classList.add('on')" title="Правила">📜</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <button class="p-circle" style="width:46px;height:46px;font-size:22px" onclick="changePickBet(-5)">−</button>
+        <button class="p-spin" id="pickSpinBtn" style="width:74px;height:74px;font-size:30px;background:rgba(255,255,255,.08);border:3px solid #fff" onclick="startPickRound()">↻</button>
+        <button class="p-circle" style="width:46px;height:46px;font-size:22px" onclick="changePickBet(5)">+</button>
+      </div>
+      <div style="width:42px"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px;border-top:1px solid rgba(255,255,255,.08)">
+      <div><div style="font-size:10px;color:var(--hint);font-weight:800">БАЛАНС (${displayCurrency})</div><b id="pickBalLbl" style="font-size:15px">${formatMoney(st.balance)}</b></div>
+      <div style="text-align:right"><div style="font-size:10px;color:var(--hint);font-weight:800">СТАВКА</div><b id="pickBetLbl" style="font-size:15px;color:var(--gold)">${pickBet} GRAM</b></div>
+    </div>
+  `;
+  const c = document.getElementById('pickCanvas');
+  if (c) {
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    drawPickDrum(ctx, c.width, c.height, pickList[0], null, 0);
+  }
+}
+
+const origUi = ui;
+ui = function() {
+  origUi();
+  const pb = document.getElementById('pickBalLbl');
+  if (pb) pb.innerText = formatMoney(st.balance);
+  const pbet = document.getElementById('pickBetLbl');
+  if (pbet) pbet.innerText = pickBet + ' GRAM';
+};
+
+startPickRound = async function() {
+  if (pickRunning) return;
+  if (Number(st.balance) < pickBet) { notify(`Нужно ${pickBet} GRAM для ставки!`, 'err'); return; }
+
+  st.balance = Number(st.balance) - pickBet;
+  st.turnover = Number(st.turnover) + pickBet;
+  if (st.referrer_id) {
+    try {
+      const rr = await sbReq('players?id=eq.' + st.referrer_id);
+      if (rr && rr.length > 0) {
+        const b = Number((pickBet * 0.1).toFixed(2));
+        await sbReq('players?id=eq.' + st.referrer_id, 'PATCH', {
+          balance: Number(rr[0].balance) + b,
+          ref_earned: Number(rr[0].ref_earned || 0) + b
+        });
+      }
+    } catch (e) {}
+  }
+  await syncSave();
+
+  pickRunning = true;
+  const spinBtn = document.getElementById('pickSpinBtn');
+  if (spinBtn) spinBtn.disabled = true;
+  const stEl = document.getElementById('pickStatus');
+  if (stEl) stEl.innerText = '🎰 Крутим барабан...';
+
+  const result = rollPickaxe();
+  const canvas = document.getElementById('pickCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  // Формируем ленту слотов внутри круглого барабана
+  const steps = pickTurbo ? 10 : 22;
+  const reel = [];
+  for (let i = 0; i < steps; i++) reel.push(pickList[i % pickList.length]);
+  reel.push(result);
+
+  let idx = 0, prog = 0;
+  const speed = pickTurbo ? 0.28 : 0.14;
+
+  const anim = setInterval(() => {
+    prog += speed;
+    if (prog >= 1) {
+      prog = 0;
+      idx++;
+    }
+    if (idx >= reel.length - 1) {
+      clearInterval(anim);
+      drawPickDrum(ctx, canvas.width, canvas.height, result, null, 0);
+      setTimeout(() => {
+        if (result.id === 'cross') {
+          if (stEl) stEl.innerText = `❌ Крест (${pickMissStreak}/7 до гаранта)`;
+          pickRunning = false;
+          if (spinBtn) spinBtn.disabled = false;
+          notify('Выпал Крест! Крути ещё.', 'err');
+        } else {
+          if (stEl) stEl.innerText = `${result.name} (${result.hp} HP)!`;
+          runPickDrop(result);
+        }
+      }, pickTurbo ? 180 : 420);
+      return;
+    }
+    drawPickDrum(ctx, canvas.width, canvas.height, reel[idx], reel[idx + 1], prog);
+  }, 16);
+};
+
+stylePickPanel();
