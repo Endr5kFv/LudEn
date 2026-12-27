@@ -284,4 +284,59 @@ window.selectCase = function(id) {
 
 window.ui();
 renderTapePreview();
+// === РЕАЛЬНЫЕ ЦЕНЫ ФЛОРА С МАРКЕТА MRKT ДЛЯ ВСЕХ NFT И КЕЙСОВ ===
+const mrktFloorPrices = {
+  'Lunar Snake': 7.63,
+  'Lol Pop': 7.71,
+  'Snake Box': 7.73,
+  'Candy Cane': 7.75,
+  'B-Day Candle': 7.91,
+  'Pet Snake': 8.14,
+  'Homemade Cake': 8.43,
+  'Desk Calendar': 8.67,
+  'Fresh Socks': 8.90,
+  'Ice Cream': 9.08,
+  'Ice Cream Cone': 9.40,
+  'Xmas Stocking': 9.80,
+  'Bow Tie': 10.04,
+  'Happy Brownie': 10.50,
+  'Light Sword': 12.14,
+  'Pretty Posy': 14.50,
+  'Tama Gadget': 15.80,
+  'Snoop Dogg': 16.50,
+  'Surfboard': 17.20,
+  'Backpack': 18.40,
+  'Mad Pumpkin': 19.23,
+  'Mask': 21.50,
+  'Torch of Freedom': 26.00,
+  'Pink Flamingo': 7.71,
+  'Artisan Brick': 48.95,
+  'Low Rider': 55.63,
+  'Diamond Ring': 58.80,
+  'Astral Shard': 174.92,
+  'Money Pot': 212.05,
+  'Resistance Dog': 672.89,
+  'Plush Pepe': 10200
+};
+
+allNfts.forEach(it => {
+  if (mrktFloorPrices[it.name] !== undefined) {
+    it.price = mrktFloorPrices[it.name];
+  }
+});
+
+// Пересчитываем честные цены 8 кейсов под реальный прайс MRKT
+window.caseTypes = [
+  { id: 'free', name: '🎁 Ежедневный', sub: 'Раз в 24 часа', price: 0 },
+  { id: 'start', name: '🎒 Стартовый', sub: 'Базовый лут MRKT', price: 9 },
+  { id: 'snake', name: '🐍 Змеиный бокс', sub: 'Змеи, Бабочка и Фламинго', price: 11 },
+  { id: 'summer', name: '🏄‍♂️ Летний вайб', sub: 'Снуп Догг, Гаджет и Тыква', price: 18 },
+  { id: 'mystic', name: '🎃 Мистический', sub: 'Маски, Факел и Тыква', price: 24 },
+  { id: 'lux', name: '🏎️ Люкс-гараж', sub: 'Тачки и Кольцо с бриллиантом', price: 55 },
+  { id: 'epic', name: '⚔️ Эпический', sub: 'Осколок, Мешок и Пёс', price: 240 },
+  { id: 'pepe', name: '👑 Королевский', sub: 'Охота на Plush Pepe (10 200)', price: 950 }
+];
+
+window.ui();
+renderTapePreview();
 
