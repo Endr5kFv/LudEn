@@ -2626,3 +2626,29 @@ runPickDrop = function(startPick) {
     stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
   }, 16);
 };
+// === ВЕРСТАК ДЛЯ БЛОКА УЛУЧШЕНИЯ (ОДНОКРАТНАЯ АВТО-ОБРЕЗКА БЕЗ ТОРМОЗОВ) ===
+const rawCraft = new Image();
+rawCraft.src = 'img/Кирка/upcraft.png';
+let texCraftTile = null;
+
+rawCraft.onload = function() {
+  const off = document.createElement('canvas');
+  off.width = 64; off.height = 64;
+  const octx = off.getContext('2d');
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(rawCraft, 4, 4, rawCraft.naturalWidth * 0.46, rawCraft.naturalHeight * 0.46, 0, 0, 64, 64);
+  texCraftTile = off;
+};
+
+const upgObj = infiniteBlocks.find(x => x.id === 'upg');
+if (upgObj) upgObj.icon = '';
+
+// Перехватываем drawImage, чтобы вместо зелёного квадрата блока upg рисовать текстуру верстака
+const _origFillRect = CanvasRenderingContext2D.prototype.fillRect;
+CanvasRenderingContext2D.prototype.fillRect = function(x, y, w, h) {
+  if (this.fillStyle === '#00695c' && texCraftTile && w > 20 && h > 20) {
+    this.drawImage(texCraftTile, x, y, w, h);
+    return;
+  }
+  _origFillRect.call(this, x, y, w, h);
+};
