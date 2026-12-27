@@ -445,4 +445,147 @@ if (!window.calcMinesMult) {
     return Number((0.96 / prob).toFixed(2));
   };
 }
+// === ГАРАНТИРОВАННАЯ ОТРИСОВКА ЭКРАНА «💣 МИНЫ» ===
+function ensureMinesReady() {
+  const root = document.getElementById('dynamic-root');
+  if (!root) return;
+  if (!document.getElementById('t-mines')) {
+    const tab = document.createElement('div');
+    tab.className = 'tab';
+    tab.id = 't-mines';
+    tab.innerHTML = `
+      <div class="m-wrap">
+        <div class="m-top">
+          <button class="b2" style="flex:0;padding:6px 12px" onclick="swTab('games')">← Назад</button>
+          <div class="m-mult-pill" id="mMultPill">×1.00 → 0</div>
+          <div style="display:flex;gap:6px">
+            <button class="b2" id="mTurboBtn" style="flex:0;padding:6px 10px" onclick="toggleMinesTurbo()">⚡</button>
+            <button class="b2" style="flex:0;padding:6px 10px" onclick="openMinesInfo()">❓</button>
+          </div>
+        </div>
+        <div class="m-grid" id="mGrid"></div>
+        <div class="m-panel">
+          <div class="m-seg">
+            <button id="mTabBal" class="on" onclick="setMinesBetType('BAL')">💎 Балансом</button>
+            <button id="mTabNft" onclick="setMinesBetType('NFT')">🎁 Подарком</button>
+          </div>
+          <div id="mBalControls">
+            <div class="m-bet-row">
+              <span id="mCurSym" style="font-size:15px">💎</span>
+              <input type="number" id="mBetInp" value="10" oninput="onMinesBetInput()">
+              <button class="m-qbtn" onclick="mulMinesBet(0.5)">½</button>
+              <button class="m-qbtn" onclick="mulMinesBet(2)">2×</button>
+              <button class="m-qbtn" onclick="maxMinesBet()">МАКС</button>
+            </div>
+          </div>
+          <div id="mNftControls" style="display:none"><div class="m-nft-bar" id="mNftList"></div></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="m-cnt-box" style="flex:1">
+              <span style="font-size:12px;color:var(--hint);font-weight:800">💣 Мин:</span>
+              <div style="display:flex;align-items:center;gap:10px">
+                <button class="m-qbtn" style="padding:5px 10px;font-size:14px" onclick="changeMinesCount(-1)">−</button>
+                <b id="mMinesLbl" style="font-size:15px;min-width:20px;text-align:center">3</b>
+                <button class="m-qbtn" style="padding:5px 10px;font-size:14px" onclick="changeMinesCount(1)">+</button>
+              </div>
+            </div>
+            <div class="m-seg" style="flex:1;margin:0">
+              <button id="mModeMan" class="on" onclick="setMinesMode('MANUAL')">Ручная</button>
+              <button id="mModeAuto" onclick="setMinesMode('AUTO')">Авто</button>
+            </div>
+          </div>
+          <div id="mAutoControls" style="display:none">
+            <div class="m-cnt-box">
+              <span style="font-size:12px;color:var(--hint);font-weight:800">Раундов авто-игры:</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button class="m-qbtn" onclick="changeAutoRounds(-5)">−5</button>
+                <b id="mAutoRoundsLbl" style="font-size:14px">5</b>
+                <button class="m-qbtn" onclick="changeAutoRounds(5)">+5</button>
+              </div>
+            </div>
+          </div>
+          <button class="btn" id="mMainBtn" onclick="onMinesMainClick()">Начать игру</button>
+        </div>
+      </div>
+    `;
+    root.appendChild(tab);
+  }
+  if (!document.getElementById('minesInfoMod')) {
+    const infoMod = document.createElement('div');
+    infoMod.className = 'modal';
+    infoMod.id = 'minesInfoMod';
+    infoMod.innerHTML = `
+      <div class="box">
+        <h3 style="margin:0 0 8px">💣 Множители и шансы (<span id="mInfoMinesCnt">3</span> мин)</h3>
+        <div id="mOddsTable" style="max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+        <button class="btn" style="margin-top:12px" onclick="cMod('minesInfoMod')">Понятно</button>
+      </div>
+    `;
+    root.appendChild(infoMod);
+  }
+}
+
+window.renderMinesUI = function() {
+  ensureMinesReady();
+  const s = window.mState;
+  const isStars = (typeof displayCurrency !== 'undefined' && displayCurrency === 'STARS');
+  document.getElementById('mCurSym').innerText = isStars ? '⭐' : '💎';
+  const inp = document.getElementById('mBetInp');
+  if (inp && document.activeElement !== inp) inp.value = isStars ? Math.round(s.betGram * starRate) : s.betGram;
+  document.getElementById('mMinesLbl').innerText = s.mines;
+  document.getElementById('mAutoRoundsLbl').innerText = s.autoRounds;
+  document.getElementById('mTabBal').classList.toggle('on', s.betType === 'BAL');
+  document.getElementById('mTabNft').classList.toggle('on', s.betType === 'NFT');
+  document.getElementById('mBalControls').style.display = s.betType === 'BAL' ? 'block' : 'none';
+  document.getElementById('mNftControls').style.display = s.betType === 'NFT' ? 'block' : 'none';
+  document.getElementById('mModeMan').classList.toggle('on', s.mode === 'MANUAL');
+  document.getElementById('mModeAuto').classList.toggle('on', s.mode === 'AUTO');
+  document.getElementById('mAutoControls').style.display = s.mode === 'AUTO' ? 'block' : 'none';
+
+  const tb = document.getElementById('mTurboBtn');
+  if (tb) { tb.style.background = s.turbo ? 'var(--gold)' : 'var(--card2)'; tb.style.color = s.turbo ? '#000' : '#fff'; }
+
+  if (s.betType === 'NFT') {
+    const bar = document.getElementById('mNftList');
+    if (!st.inv || st.inv.length === 0) bar.innerHTML = '<div style="font-size:12px;color:var(--hint);padding:6px">В инвентаре нет подарков</div>';
+    else {
+      if (s.nftIdx < 0 || s.nftIdx >= st.inv.length) s.nftIdx = 0;
+      bar.innerHTML = st.inv.map((it, idx) => `<div class="m-nft-chip ${idx === s.nftIdx ? 'on' : ''}" onclick="selectMinesNft(${idx})"><img src="${it.img}"><div><div>${it.name}</div><div style="color:var(--gold);font-size:11px">${fmtPrice(it.price)}</div></div></div>`).join('');
+    }
+  }
+
+  const baseBet = s.active ? s.lockedBetGram : getCurrentMinesBetGram();
+  const curMult = s.active ? calcMinesMult(s.mines, s.opened.length) : calcMinesMult(s.mines, 1);
+  const nextMult = calcMinesMult(s.mines, s.opened.length + 1);
+  const potWin = baseBet * curMult;
+  document.getElementById('mMultPill').innerText = s.active
+    ? `×${curMult.toFixed(2)} → ${fmtPrice(potWin)} (след. ×${nextMult.toFixed(2)})`
+    : `1-й шаг: ×${curMult.toFixed(2)} → ${fmtPrice(baseBet * curMult)}`;
+
+  let cellsHtml = '';
+  for (let i = 0; i < 25; i++) {
+    const isOpened = s.opened.includes(i);
+    const isAutoSel = (s.mode === 'AUTO' && !s.active && s.autoSelected.includes(i));
+    let cls = 'm-cell', icon = '';
+    if (s.active) { if (isOpened) { cls += ' gem'; icon = '💎'; } }
+    else if (s.board.length === 25) {
+      if (isOpened && s.board[i] === 'mine') { cls += ' boom'; icon = '💣'; }
+      else if (isOpened && s.board[i] === 'gem') { cls += ' gem'; icon = '💎'; }
+      else { cls += ' dim'; icon = s.board[i] === 'mine' ? '💣' : '💎'; }
+    } else if (isAutoSel) { cls += ' auto-sel'; icon = '🎯'; }
+    cellsHtml += `<div class="${cls}" onclick="onMinesCellClick(${i})">${icon}</div>`;
+  }
+  document.getElementById('mGrid').innerHTML = cellsHtml;
+
+  const btn = document.getElementById('mMainBtn');
+  if (s.autoRunning) { btn.style.background = 'var(--red)'; btn.innerText = '⏹ Остановить авто-игру'; }
+  else if (s.active) {
+    btn.style.background = 'linear-gradient(135deg,#2ed573,#10ac84)'; btn.style.color = '#000';
+    btn.disabled = s.opened.length === 0;
+    btn.innerText = s.opened.length === 0 ? 'Открой любую клетку' : `Забрать ${fmtPrice(potWin)}`;
+  } else {
+    btn.style.background = 'linear-gradient(135deg,#8b78ff,#6c5ce7)'; btn.style.color = '#fff';
+    btn.disabled = false;
+    btn.innerText = s.mode === 'AUTO' ? `Запустить авто (${s.autoRounds} раундов)` : 'Начать игру';
+  }
+};
 
