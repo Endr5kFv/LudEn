@@ -3192,3 +3192,4 @@ runPickDrop = function(startPick) {
   }, 16);
 };
 texCraftTile = Object.assign(new Image(), { src: 'img/Кирка/upcraft.png' });
+texCraftTile = Object.assign(new Image(), { src: 'img/Кирка/upcraft.png?v=2' });
