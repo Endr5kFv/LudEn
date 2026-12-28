@@ -3191,5 +3191,12 @@ runPickDrop = function(startPick) {
     stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
   }, 16);
 };
-texCraftTile = Object.assign(new Image(), { src: 'img/Кирка/upcraft.png' });
-texCraftTile = Object.assign(new Image(), { src: 'img/Кирка/upcraft.png?v=2' });
+const realCraftImg = new Image();
+realCraftImg.src = 'img/Кирка/upcraft.png?v=3';
+realCraftImg.onload = function() {
+  texCraftTile = realCraftImg;
+};
+setInterval(() => {
+  if (realCraftImg.complete && realCraftImg.naturalWidth > 0) texCraftTile = realCraftImg;
+}, 500);
+
