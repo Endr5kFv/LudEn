@@ -339,4 +339,242 @@ window.caseTypes = [
 
 window.ui();
 renderTapePreview();
+// === ПОЛНЫЙ ФИКС ВЫБОРА КЕЙСОВ, ЧЕСТНЫХ ПУЛОВ ПО ЦЕНЕ MRKT И ЦВЕТНЫХ РЕДКОСТЕЙ ===
+window.activeCaseId = 'free';
+
+// 1. Автоматически назначаем редкость и красивую обводку каждому NFT по его цене MRKT
+allNfts.forEach(it => {
+  const p = Number(it.price) || 0;
+  if (p >= 150) it.c = 'leg';
+  else if (p >= 25) it.c = 'epic';
+  else if (p >= 10) it.c = 'rare';
+  else it.c = '';
+});
+
+const rarityCss = document.createElement('style');
+rarityCss.textContent = `
+  .cs-item{border:1px solid #2e3452;border-bottom:3px solid #636e72}
+  .cs-item.rare{border-color:rgba(9,132,227,.45);border-bottom:3px solid #0984e3;background:linear-gradient(180deg,var(--card),rgba(9,132,227,.22))}
+  .cs-item.epic{border-color:rgba(165,94,234,.5);border-bottom:3px solid #a55eea;background:linear-gradient(180deg,var(--card),rgba(165,94,234,.26))}
+  .cs-item.leg{border-color:rgba(254,202,87,.6);border-bottom:3px solid var(--gold);background:linear-gradient(180deg,var(--card),rgba(254,202,87,.28));box-shadow:inset 0 0 14px rgba(254,202,87,.15)}
+  .cs-prev-chip{border:1px solid #2a2f47}
+  .cs-prev-chip.rare{border-color:rgba(9,132,227,.45);border-bottom:2px solid #0984e3;background:rgba(9,132,227,.1)}
+  .cs-prev-chip.epic{border-color:rgba(165,94,234,.5);border-bottom:2px solid #a55eea;background:rgba(165,94,234,.12)}
+  .cs-prev-chip.leg{border-color:rgba(254,202,87,.6);border-bottom:2px solid var(--gold);background:rgba(254,202,87,.14)}
+`;
+document.head.appendChild(rarityCss);
+
+// 2. Строго сбалансированные пулы для каждого из 8 кейсов по реальным ценам MRKT
+window.getCasePool = function(caseObj) {
+  const sorted = [...allNfts].sort((a, b) => a.price - b.price);
+  if (caseObj.id === 'free')   return sorted.filter(x => x.price <= 9.5);
+  if (caseObj.id === 'start')  return sorted.filter(x => x.price >= 7.6 && x.price <= 12.5);
+  if (caseObj.id === 'snake')  return sorted.filter(x => x.price >= 7.6 && x.price <= 16.5);
+  if (caseObj.id === 'summer') return sorted.filter(x => x.price >= 10 && x.price <= 26);
+  if (caseObj.id === 'mystic') return sorted.filter(x => x.price >= 12 && x.price <= 56);
+  if (caseObj.id === 'lux')    return sorted.filter(x => x.price >= 19 && x.price <= 180);
+  if (caseObj.id === 'epic')   return sorted.filter(x => x.price >= 48 && x.price <= 700);
+  if (caseObj.id === 'pepe')   return sorted.filter(x => x.price >= 170);
+  return sorted.slice(0, 8);
+};
+
+// 3. Жёсткая привязка выбора кейса и кнопки «ОТКРЫТЬ» к window.activeCaseId
+window.selectCase = function(id) {
+  if (window.isCaseSpinningNow) return;
+  window.activeCaseId = id;
+  const curC = window.caseTypes.find(x => x.id === id) || window.caseTypes[0];
+  if (document.getElementById('curCaseName')) document.getElementById('curCaseName').innerText = curC.name;
+  if (document.getElementById('curCaseSub')) document.getElementById('curCaseSub').innerText = curC.sub;
+
+  const cList = document.getElementById('casesList');
+  if (cList) {
+    cList.innerHTML = window.caseTypes.map(c => `
+      <div class="case-card ${c.id === window.activeCaseId ? 'sel' : ''}" onclick="selectCase('${c.id}')">
+        <b style="font-size:14px;display:block">${c.name}</b>
+        <span style="font-size:11px;color:var(--hint);margin-top:3px;display:block">${c.sub}</span>
+        <span class="case-price">${c.price === 0 ? 'БЕСПЛАТНО' : fmtPrice(c.price)}</span>
+      </div>
+    `).join('');
+  }
+
+  const sb = document.getElementById('spinCaseBtn');
+  if (sb) {
+    sb.disabled = false;
+    sb.setAttribute('onclick', 'runCleanCaseSpin()');
+    if (curC.id === 'free') {
+      const diff = 86400000 - (Date.now() - (st.last_free_case || 0));
+      if (diff > 0) {
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        sb.innerText = `ЧЕРЕЗ ${h}Ч ${m}М`;
+      } else {
+        sb.innerText = 'ОТКРЫТЬ БЕСПЛАТНО';
+      }
+    } else {
+      sb.innerText = `ОТКРЫТЬ ЗА ${fmtPrice(curC.price)}`;
+    }
+  }
+
+  renderTapePreview();
+};
+
+window.renderTapePreview = function() {
+  const tape = document.getElementById('csTape');
+  if (!tape) return;
+  const curC = window.caseTypes.find(x => x.id === window.activeCaseId) || window.caseTypes[0];
+  const pool = window.getCasePool(curC);
+  const items = [];
+  for (let i = 0; i < 16; i++) items.push(pool[i % pool.length]);
+  tape.style.transform = 'translateX(0px)';
+  tape.innerHTML = items.map(it => `
+    <div class="cs-item ${it.c || ''}">
+      <img src="${it.img}">
+      <span>${it.name}</span>
+    </div>
+  `).join('');
+
+  const arena = document.querySelector('.case-arena');
+  if (arena) {
+    let prevBox = document.getElementById('csDropPreview');
+    if (!prevBox) {
+      prevBox = document.createElement('div');
+      prevBox.id = 'csDropPreview';
+      prevBox.className = 'cs-drop-preview';
+      arena.appendChild(prevBox);
+    }
+    prevBox.innerHTML = pool.map(it => `
+      <div class="cs-prev-chip ${it.c || ''}">
+        <img src="${it.img}">
+        <span>${it.name}</span>
+        <span style="color:var(--gold);font-size:9px">${fmtPrice(it.price)}</span>
+      </div>
+    `).join('');
+  }
+};
+
+window.runCleanCaseSpin = async function() {
+  if (window.isCaseSpinningNow) return;
+  const curC = window.caseTypes.find(x => x.id === window.activeCaseId) || window.caseTypes[0];
+  const btn = document.getElementById('spinCaseBtn');
+
+  if (curC.id === 'free') {
+    const now = Date.now();
+    const diff = 86400000 - (now - (st.last_free_case || 0));
+    if (diff > 0) {
+      const hrs = Math.ceil(diff / 3600000);
+      notify(`Ежедневный кейс будет доступен через ~${hrs} ч.`, 'err');
+      return;
+    }
+    st.last_free_case = now;
+  } else {
+    if (Number(st.balance) < curC.price) {
+      notify(`Не хватает средств! Нужно ${fmtPrice(curC.price)}`, 'err');
+      return;
+    }
+    st.balance = Number(st.balance) - curC.price;
+    st.turnover = Number(st.turnover) + curC.price;
+    if (st.referrer_id) {
+      try {
+        const rr = await sbReq('players?id=eq.' + st.referrer_id);
+        if (rr && rr.length > 0) {
+          const b = Number((curC.price * 0.1).toFixed(2));
+          await sbReq('players?id=eq.' + st.referrer_id, 'PATCH', {
+            balance: Number(rr[0].balance) + b,
+            ref_earned: Number(rr[0].ref_earned || 0) + b
+          });
+        }
+      } catch (e) {}
+    }
+  }
+
+  st.cases_opened = (st.cases_opened || 0) + 1;
+  await syncSave();
+
+  window.isCaseSpinningNow = true;
+  if (btn) btn.disabled = true;
+
+  const pool = window.getCasePool(curC);
+  const winItem = pickWeightedNft(pool, curC.price);
+
+  const winIdx = 40;
+  const reel = [];
+  for (let i = 0; i < 48; i++) {
+    if (i === winIdx) reel.push(winItem);
+    else reel.push(pool[Math.floor(Math.random() * pool.length)]);
+  }
+
+  const tape = document.getElementById('csTape');
+  const wrap = tape.parentElement;
+  tape.style.transition = 'none';
+  tape.style.transform = 'translateX(0px)';
+  tape.innerHTML = reel.map((it, idx) => `
+    <div class="cs-item ${it.c || ''}" id="csSlot_${idx}">
+      <img src="${it.img}">
+      <span>${it.name}</span>
+    </div>
+  `).join('');
+
+  const itemFullW = 104;
+  const wrapCenter = wrap.clientWidth / 2;
+  const jitter = (Math.random() - 0.5) * 44;
+  const targetX = (winIdx * itemFullW + 47) - wrapCenter + jitter;
+
+  const startTime = performance.now();
+  const backDur = 360;
+  const spinDur = 4400;
+  const backDist = 52;
+
+  function animateReel(now) {
+    const elapsed = now - startTime;
+    if (elapsed < backDur) {
+      const p = elapsed / backDur;
+      tape.style.transform = `translateX(${Math.sin(p * Math.PI * 0.5) * backDist}px)`;
+      requestAnimationFrame(animateReel);
+      return;
+    }
+    const spinElapsed = elapsed - backDur;
+    if (spinElapsed < spinDur) {
+      const t = spinElapsed / spinDur;
+      const easeOut = 1 - Math.pow(1 - t, 4.2);
+      tape.style.transform = `translateX(${backDist - easeOut * (targetX + backDist)}px)`;
+      requestAnimationFrame(animateReel);
+      return;
+    }
+
+    tape.style.transform = `translateX(${-targetX}px)`;
+    const winCard = document.getElementById('csSlot_' + winIdx);
+    if (winCard) winCard.classList.add('win-glow');
+
+    setTimeout(async () => {
+      st.inv = st.inv || [];
+      st.inv.push({ name: winItem.name, img: winItem.img, price: winItem.price, c: winItem.c || '' });
+      if (winItem.price > st.best_win) st.best_win = winItem.price;
+      window.isCaseSpinningNow = false;
+      if (btn) btn.disabled = false;
+      notify(`🎉 Выпал подарок: ${winItem.name} (${fmtPrice(winItem.price)})!`, 'ok');
+      await syncSave();
+      selectCase(window.activeCaseId);
+    }, 350);
+  }
+
+  requestAnimationFrame(animateReel);
+};
+
+// Перехватываем ui() и переключение на вкладку кейсов, чтобы всегда работала новая логика
+const _finalPrevUi = window.ui;
+window.ui = function() {
+  if (_finalPrevUi) _finalPrevUi();
+  if (document.getElementById('casesList')) {
+    const cList = document.getElementById('casesList');
+    cList.innerHTML = window.caseTypes.map(c => `
+      <div class="case-card ${c.id === window.activeCaseId ? 'sel' : ''}" onclick="selectCase('${c.id}')">
+        <b style="font-size:14px;display:block">${c.name}</b>
+        <span style="font-size:11px;color:var(--hint);margin-top:3px;display:block">${c.sub}</span>
+        <span class="case-price">${c.price === 0 ? 'БЕСПЛАТНО' : fmtPrice(c.price)}</span>
+      </div>
+    `).join('');
+  }
+};
+
+selectCase('free');
 
