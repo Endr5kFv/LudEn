@@ -3048,3 +3048,146 @@ CanvasRenderingContext2D.prototype.fillRect = function(x, y, w, h) {
   if (im && ((w === 9 && h === 7) || (w === 8 && h === 8) || (w === 7 && h === 7))) return;
   _prevFillRectOreFix.call(this, x, y, w, h);
 };
+// === ПРЯМОЕ ПОДКЛЮЧЕНИЕ 8 ТЕКСТУР РУД БЕЗ ПЕРЕХВАТА FILLRECT ===
+const directOres = {
+  coal:     Object.assign(new Image(), { src: 'img/Кирка/frame_000.png' }),
+  iron:     Object.assign(new Image(), { src: 'img/Кирка/Iron_Ore.webp' }),
+  copper:   Object.assign(new Image(), { src: 'img/Кирка/frame_004.png' }),
+  gold:     Object.assign(new Image(), { src: 'img/Кирка/frame_006.png' }),
+  lapis:    Object.assign(new Image(), { src: 'img/Кирка/frame_008.png' }),
+  redstone: Object.assign(new Image(), { src: 'img/Кирка/frame_010.png' }),
+  emerald:  Object.assign(new Image(), { src: 'img/Кирка/frame_012.png' }),
+  diamond:  Object.assign(new Image(), { src: 'img/Кирка/frame_014.png' })
+};
+
+runPickDrop = function(startPick) {
+  const canvas = document.getElementById('pickCanvas'), ctx = canvas.getContext('2d'), stEl = document.getElementById('pickStatus');
+  syncPickCanvasSize();
+  ctx.imageSmoothingEnabled = false;
+
+  const w = canvas.width, h = canvas.height;
+  const cols = Math.max(7, Math.round(w / 56));
+  const cellW = w / cols, cellH = cellW;
+  const startY = Math.round(h * 0.56);
+  const R = Math.min(72, Math.round(startY * 0.34));
+
+  const grid = (sharedMineGrid.length && sharedMineGrid[0].length === cols) ? sharedMineGrid : buildSharedMineGrid(cols);
+  sharedMineGrid = [];
+
+  function appendWideRow() {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      const tot = infiniteBlocks.reduce((a, x) => a + x.w, 0);
+      let rnd = Math.random() * tot, chosen = infiniteBlocks[0];
+      for (let bt of infiniteBlocks) { if (rnd < bt.w) { chosen = bt; break; } rnd -= bt.w; }
+      row.push({ ...chosen, curHp: chosen.hp, alive: true, hasGrass: false });
+    }
+    return row;
+  }
+
+  let curIdx = pickList.findIndex(x => x.id === startPick.id);
+  let hp = startPick.hp, maxHp = startPick.hp;
+  let px = w / 2, py = startY - R - 4, vx = (Math.random() - 0.5) * 3.0, vy = 1.8;
+  let scale = 1, growLevel = 0, growTimer = 0, roundWin = 0, camY = 0, angle = 0;
+
+  function explode(r0, c0) {
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(grid.length - 1, r0 + 1); r++)
+      for (let c = Math.max(0, c0 - 1); c <= Math.min(cols - 1, c0 + 1); c++) {
+        const b = grid[r][c];
+        if (b && b.alive) { b.alive = false; if (b.mult > 0) roundWin += pickBet * b.mult; }
+      }
+  }
+
+  function hitBlockAt(x, y, side) {
+    const rIdx = Math.floor((y - startY) / cellH), cIdx = Math.floor(x / cellW);
+    while (grid.length <= rIdx + 12) grid.push(appendWideRow());
+    if (rIdx < 0 || cIdx < 0 || cIdx >= cols) return false;
+    const b = grid[rIdx][cIdx];
+    if (!b || !b.alive) return false;
+
+    b.curHp--; hp--;
+    const rad = (cellW * 0.38) * scale;
+    if (side === 'bottom') { py = startY + rIdx * cellH - rad; vy = -2.1 - Math.random() * 0.7; vx = vx * 0.75 + (Math.random() - 0.5) * 1.6; }
+    else if (side === 'top') { py = startY + (rIdx + 1) * cellH + rad; vy = Math.abs(vy) * 0.4; }
+    else if (side === 'left') { px = (cIdx + 1) * cellW + rad; vx = Math.abs(vx) * 0.42; }
+    else if (side === 'right') { px = cIdx * cellW - rad; vx = -Math.abs(vx) * 0.42; }
+    vx = Math.max(-4.2, Math.min(4.2, vx));
+
+    if (b.curHp <= 0) {
+      b.alive = false;
+      if (b.mult > 0) roundWin += pickBet * b.mult;
+      if (b.id === 'gift') explode(rIdx, cIdx);
+      if (b.id === 'shroom') { growLevel = Math.min(3, growLevel + 1); scale = [1, 1.45, 1.85, 2.2][growLevel]; growTimer = 180; }
+      if (b.id === 'upg') { curIdx = Math.min(pickList.length - 1, curIdx + 1); maxHp = pickList[curIdx].hp; hp = maxHp; }
+    }
+    return true;
+  }
+
+  const speed = pickTurbo ? 3 : 1;
+  const loop = setInterval(async () => {
+    for (let s = 0; s < speed; s++) {
+      if (growTimer > 0 && --growTimer === 0) { scale = 1; growLevel = 0; }
+      vy = Math.min(9.0, vy + 0.23); vx *= 0.992; px += vx;
+      const rad = (cellW * 0.38) * scale;
+      if (px < rad) { px = rad; vx = Math.abs(vx) * 0.45; }
+      else if (px > w - rad) { px = w - rad; vx = -Math.abs(vx) * 0.45; }
+      else if (vx > 0) hitBlockAt(px + rad, py, 'right');
+      else if (vx < 0) hitBlockAt(px - rad, py, 'left');
+
+      py += vy; angle += (vx * 0.045) + (vx >= 0 ? 0.05 : -0.05);
+      const ceilingY = startY - cellH * 2.2;
+      if (py < ceilingY) { py = ceilingY; vy = Math.abs(vy) * 0.4; }
+      if (vy > 0) hitBlockAt(px, py + rad, 'bottom');
+      else if (vy < 0) hitBlockAt(px, py - rad, 'top');
+
+      camY += (Math.max(0, py - h * 0.42) - camY) * 0.16;
+
+      if (hp <= 0) {
+        clearInterval(loop); pickRunning = false;
+        const sb = document.getElementById('pickSpinBtn'); if (sb) sb.disabled = false;
+        roundWin = Number(roundWin.toFixed(2));
+        if (roundWin > 0) { st.balance = Number(st.balance) + roundWin; if (roundWin > st.best_win) st.best_win = roundWin; notify(`⛏️ Добыто: +${fmtPrice(roundWin)}!`, 'ok'); }
+        else notify('Кирка сломалась! Попробуй ещё.', 'err');
+        stEl.innerText = `Итог: +${fmtPrice(roundWin)}`; await syncSave(); return;
+      }
+    }
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.save(); ctx.translate(0, -camY);
+    drawSkyAndScenery(ctx, w, startY);
+    drawDrumBody(ctx, w, startY, { icon: '' }, null, 0);
+
+    const firstVis = Math.max(0, Math.floor((camY - startY) / cellH) - 1);
+    const lastVis = Math.min(grid.length - 1, Math.ceil((camY + h - startY) / cellH) + 1);
+    const ores = ['coal','iron','copper','gold','lapis','redstone','emerald','diamond'];
+
+    for (let r = firstVis; r <= lastVis; r++) {
+      for (let c = 0; c < cols; c++) {
+        const b = grid[r][c]; if (!b.alive) continue;
+        const bx = c * cellW, by = startY + r * cellH;
+        const oreTex = directOres[b.id];
+        const tx = r === 0 ? texGrass : (oreTex && oreTex.complete && oreTex.naturalWidth > 0 ? oreTex : (b.id === 'upg' && texCraftTile ? texCraftTile : ((b.id === 'rock' || ores.includes(b.id)) ? texStone : (b.id === 'dirt' ? texDirt : null))));
+
+        if (tx && tx.complete && tx.naturalWidth > 0) ctx.drawImage(tx, bx, by, cellW, cellH);
+        else { ctx.fillStyle = b.color; ctx.fillRect(bx, by, cellW, cellH); }
+
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.strokeRect(bx, by, cellW, cellH);
+        if (b.icon && !ores.includes(b.id)) {
+          ctx.font = `${Math.round(cellW * 0.45)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(b.icon, bx + cellW / 2, by + cellH * 0.66);
+        }
+        if (b.hp > 1 && b.id !== 'rock') {
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'right';
+          ctx.fillText(b.curHp, bx + cellW - 5, by + 13);
+        }
+      }
+    }
+
+    ctx.save(); ctx.translate(px, py); ctx.rotate(angle);
+    const sz = Math.round(cellW * 1.15 * scale), curPick = pickList[curIdx], img = pickImages[curPick.id];
+    if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+    else { ctx.font = `${sz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(curPick.icon, 0, 0); }
+    ctx.restore(); ctx.restore();
+
+    stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
+  }, 16);
+};
