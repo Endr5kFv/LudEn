@@ -3025,3 +3025,26 @@ const oreImages = {
   emerald:   Object.assign(new Image(), { src: 'img/Кирка/frame_012.png' }),
   diamond:   Object.assign(new Image(), { src: 'img/Кирка/frame_014.png' })
 };
+// === ПРЯМАЯ ОТРИСОВКА КАРТИНОК РУД (БЕЗ ПЕРЕХВАТА RGB) ===
+const _prevFillRectOreFix = CanvasRenderingContext2D.prototype.fillRect;
+CanvasRenderingContext2D.prototype.fillRect = function(x, y, w, h) {
+  const rgbMap = {
+    'rgb(30, 39, 46)': oreImages.coal,
+    'rgb(245, 205, 121)': oreImages.iron,
+    'rgb(225, 112, 85)': oreImages.copper,
+    'rgb(254, 202, 87)': oreImages.gold,
+    'rgb(9, 132, 227)': oreImages.lapis,
+    'rgb(255, 71, 87)': oreImages.redstone,
+    'rgb(46, 213, 115)': oreImages.emerald,
+    'rgb(0, 210, 211)': oreImages.diamond
+  };
+  const im = rgbMap[this.fillStyle];
+  if (im && w === 8 && h === 7 && im.complete && im.naturalWidth > 0) {
+    const cols = Math.max(7, Math.round(this.canvas.width / 56));
+    const cellSize = this.canvas.width / cols;
+    this.drawImage(im, x - 9, y - 10, cellSize, cellSize);
+    return;
+  }
+  if (im && ((w === 9 && h === 7) || (w === 8 && h === 8) || (w === 7 && h === 7))) return;
+  _prevFillRectOreFix.call(this, x, y, w, h);
+};
