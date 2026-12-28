@@ -3015,3 +3015,13 @@ runPickDrop = function(startPick) {
 };
 
 syncPickCanvasSize();
+const oreImages = {
+  coal:      Object.assign(new Image(), { src: 'img/Кирка/frame_000.png' }),
+  iron:      Object.assign(new Image(), { src: 'img/Кирка/Iron_Ore.webp' }),
+  copper:    Object.assign(new Image(), { src: 'img/Кирка/frame_004.png' }),
+  gold:      Object.assign(new Image(), { src: 'img/Кирка/frame_006.png' }),
+  lapis:     Object.assign(new Image(), { src: 'img/Кирка/frame_008.png' }),
+  redstone:  Object.assign(new Image(), { src: 'img/Кирка/frame_010.png' }),
+  emerald:   Object.assign(new Image(), { src: 'img/Кирка/frame_012.png' }),
+  diamond:   Object.assign(new Image(), { src: 'img/Кирка/frame_014.png' })
+};
