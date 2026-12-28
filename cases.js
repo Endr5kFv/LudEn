@@ -577,4 +577,31 @@ window.ui = function() {
 };
 
 selectCase('free');
+// === ФИКС ЗАГОЛОВКА И КНОПКИ КЕЙСА ПРИ ОБНОВЛЕНИИ UI() ===
+const _fixHeaderUi = window.ui;
+window.ui = function() {
+  if (_fixHeaderUi) _fixHeaderUi();
+  const curC = window.caseTypes && window.caseTypes.find(x => x.id === window.activeCaseId);
+  if (!curC) return;
+
+  if (document.getElementById('curCaseName')) document.getElementById('curCaseName').innerText = curC.name;
+  if (document.getElementById('curCaseSub')) document.getElementById('curCaseSub').innerText = curC.sub;
+
+  const sb = document.getElementById('spinCaseBtn');
+  if (sb && !window.isCaseSpinningNow) {
+    sb.setAttribute('onclick', 'runCleanCaseSpin()');
+    if (curC.id === 'free') {
+      const diff = 86400000 - (Date.now() - (st.last_free_case || 0));
+      if (diff > 0) {
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        sb.innerText = `ЧЕРЕЗ ${h}Ч ${m}М`;
+      } else {
+        sb.innerText = 'ОТКРЫТЬ БЕСПЛАТНО';
+      }
+    } else {
+      sb.innerText = `ОТКРЫТЬ ЗА ${fmtPrice(curC.price)}`;
+    }
+  }
+};
 
