@@ -3191,3 +3191,4 @@ runPickDrop = function(startPick) {
     stEl.innerText = `${curPick.name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
   }, 16);
 };
+texCraftTile = Object.assign(new Image(), { src: 'img/Кирка/upcraft.png' });
