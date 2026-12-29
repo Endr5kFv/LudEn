@@ -3163,8 +3163,17 @@ runPickDrop = function(startPick) {
 
     for (let r = firstVis; r <= lastVis; r++) {
       for (let c = 0; c < cols; c++) {
-        const b = grid[r][c]; if (!b.alive) continue;
+        const b = grid[r][c];
         const bx = c * cellW, by = startY + r * cellH;
+
+        ctx.fillStyle = r <= 9 ? '#3b2416' : '#262930';
+        ctx.fillRect(bx, by, cellW, cellH);
+        ctx.fillStyle = r <= 9 ? '#2d1b10' : '#1d2026';
+        ctx.fillRect(bx + 6, by + 6, 8, 8);
+        ctx.fillRect(bx + cellW - 16, by + cellH - 16, 10, 10);
+
+        if (!b.alive) continue;
+
         const oreTex = directOres[b.id];
         const tx = r === 0 ? texGrass : (oreTex && oreTex.complete && oreTex.naturalWidth > 0 ? oreTex : (b.id === 'upg' && texCraftTile ? texCraftTile : ((b.id === 'rock' || ores.includes(b.id)) ? texStone : (b.id === 'dirt' ? texDirt : null))));
 
