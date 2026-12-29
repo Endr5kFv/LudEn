@@ -3088,13 +3088,20 @@ runPickDrop = function(startPick) {
   let curIdx = pickList.findIndex(x => x.id === startPick.id);
   let hp = startPick.hp, maxHp = startPick.hp;
   let px = w / 2, py = startY - R - 4, vx = (Math.random() - 0.5) * 3.0, vy = 1.8;
-  let scale = 1, growLevel = 0, growTimer = 0, roundWin = 0, camY = 0, angle = 0;
+   let scale = 1, growLevel = 0, growTimer = 0, roundWin = 0, camY = 0, angle = 0, popups = [];
 
   function explode(r0, c0) {
     for (let r = Math.max(0, r0 - 1); r <= Math.min(grid.length - 1, r0 + 1); r++)
       for (let c = Math.max(0, c0 - 1); c <= Math.min(cols - 1, c0 + 1); c++) {
         const b = grid[r][c];
-        if (b && b.alive) { b.alive = false; if (b.mult > 0) roundWin += pickBet * b.mult; }
+        if (b && b.alive) {
+          b.alive = false;
+          if (b.mult > 0) {
+            const gain = pickBet * b.mult;
+            roundWin += gain;
+            popups.push({ x: c * cellW + cellW / 2, y: startY + r * cellH + cellH / 2, val: '+' + formatMoney(gain), life: 45 });
+          }
+        }
       }
   }
 
@@ -3115,7 +3122,11 @@ runPickDrop = function(startPick) {
 
     if (b.curHp <= 0) {
       b.alive = false;
-      if (b.mult > 0) roundWin += pickBet * b.mult;
+      if (b.mult > 0) {
+        const gain = pickBet * b.mult;
+        roundWin += gain;
+        popups.push({ x: cIdx * cellW + cellW / 2, y: startY + rIdx * cellH + cellH / 2, val: '+' + formatMoney(gain), life: 45 });
+      }
       if (b.id === 'gift') explode(rIdx, cIdx);
       if (b.id === 'shroom') { growLevel = Math.min(3, growLevel + 1); scale = [1, 1.45, 1.85, 2.2][growLevel]; growTimer = 180; }
       if (b.id === 'upg') { curIdx = Math.min(pickList.length - 1, curIdx + 1); maxHp = pickList[curIdx].hp; hp = maxHp; }
@@ -3173,7 +3184,6 @@ runPickDrop = function(startPick) {
         ctx.fillRect(bx + cellW - 16, by + cellH - 16, 10, 10);
 
         if (!b.alive) continue;
-
         const oreTex = directOres[b.id];
         const tx = r === 0 ? texGrass : (oreTex && oreTex.complete && oreTex.naturalWidth > 0 ? oreTex : (b.id === 'upg' && texCraftTile ? texCraftTile : ((b.id === 'rock' || ores.includes(b.id)) ? texStone : (b.id === 'dirt' ? texDirt : null))));
 
@@ -3184,14 +3194,49 @@ runPickDrop = function(startPick) {
         if (b.icon && !ores.includes(b.id)) {
           ctx.font = `${Math.round(cellW * 0.45)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(b.icon, bx + cellW / 2, by + cellH * 0.66);
         }
-        if (b.hp > 1 && b.id !== 'rock') {
-          ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'right';
-          ctx.fillText(b.curHp, bx + cellW - 5, by + 13);
+
+        if (b.curHp < b.hp) {
+          const dmg = 1 - (b.curHp / b.hp);
+          ctx.strokeStyle = 'rgba(20, 20, 20, 0.78)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(bx + cellW * 0.2, by + cellH * 0.15);
+          ctx.lineTo(bx + cellW * 0.45, by + cellH * 0.42);
+          ctx.lineTo(bx + cellW * 0.35, by + cellH * 0.65);
+          if (dmg > 0.35) {
+            ctx.moveTo(bx + cellW * 0.8, by + cellH * 0.25);
+            ctx.lineTo(bx + cellW * 0.52, by + cellH * 0.5);
+            ctx.lineTo(bx + cellW * 0.72, by + cellH * 0.82);
+          }
+          if (dmg > 0.65) {
+            ctx.moveTo(bx + cellW * 0.15, by + cellH * 0.8);
+            ctx.lineTo(bx + cellW * 0.5, by + cellH * 0.55);
+            ctx.lineTo(bx + cellW * 0.85, by + cellH * 0.62);
+          }
+          ctx.stroke();
         }
       }
     }
 
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.y -= 0.75;
+      p.life--;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p.life / 15);
+      ctx.font = '900 14px monospace, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText(p.val, p.x, p.y);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(p.val, p.x, p.y);
+      ctx.restore();
+      if (p.life <= 0) popups.splice(i, 1);
+    }
+
     ctx.save(); ctx.translate(px, py); ctx.rotate(angle);
+
     const sz = Math.round(cellW * 1.15 * scale), curPick = pickList[curIdx], img = pickImages[curPick.id];
     if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
     else { ctx.font = `${sz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(curPick.icon, 0, 0); }
