@@ -3608,3 +3608,9 @@ runPickDrop = function(startPick) {
     if (document.getElementById('t-top')?.classList.contains('on')) refreshTopLeaderboard();
   }, 3000);
 })();
+const _prevSelG = selG;
+selG = function(id, n, o, u) {
+  if (!u) { notify(`🔒 Игра «${n}» закрыта! (${o})`, 'err'); return; }
+  if (id === 'road') { openRoadGame(); return; }
+  return _prevSelG(id, n, o, u);
+};
