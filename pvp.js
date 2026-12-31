@@ -291,3 +291,46 @@ function renderPvpHistory() {
   if (!box) return;
   box.innerHTML = pvpHistory.map(h => `<div style="display:flex;justify-content:space-between;align-items:center;background:#101320;padding:7px 10px;border-radius:9px;font-size:12px;"><span>🏆 <b style="color:#fff;">${h.winner_name || 'Игрок'}</b> <span style="color:#8f96b3;">#${h.id}</span></span><b style="color:#2ed573;">+${fmtPrice(h.total_bank)}</b></div>`).join('') || 'Пока нет завершённых банков';
 }
+function buildVoronoiCells(players, total, W, H) {
+  if (!players.length || total <= 0) return [];
+  const cx = W / 2, cy = H / 2, rad = Math.min(W, H) * 0.32;
+  let accAngle = -Math.PI / 2;
+  return players.map(p => {
+    const share = p.amount / total, midAngle = accAngle + share * Math.PI;
+    accAngle += share * Math.PI * 2;
+    const dist = players.length === 1 ? 82 : rad * (1 - share * 0.35);
+    const ang = players.length === 1 ? Math.PI : midAngle;
+    return { ...p, share, sx: cx + Math.cos(ang) * dist, sy: cy + Math.sin(ang) * dist, weight: Math.pow(share, 0.72) * 160 };
+  });
+}
+
+function drawPvpVoronoiArena(players, total, puckObj) {
+  const cv = document.getElementById('pvpCanvas');
+  if (!cv) return;
+  if (cv.clientWidth && cv.width !== cv.clientWidth) cv.width = cv.clientWidth;
+  if (cv.clientHeight && cv.height !== cv.clientHeight) cv.height = cv.clientHeight;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!players.length) {
+    ctx.fillStyle = '#8f96b3'; ctx.font = '700 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Сделайте первую ставку, чтобы открыть арену', W / 2, H / 2 + 58);
+    return;
+  }
+  const sites = buildVoronoiCells(players, total, W, H), step = 4;
+  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+    const owner = getVoronoiOwnerAt(x + 2, y + 2, sites);
+    if (owner) { ctx.fillStyle = owner.color; ctx.globalAlpha = 0.34; ctx.fillRect(x, y, step, step); }
+  }
+  ctx.globalAlpha = 1;
+  for (const s of sites) {
+    ctx.beginPath(); ctx.arc(s.sx, s.sy, 24, 0, Math.PI * 2); ctx.fillStyle = '#141829'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = s.color; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(s.username).slice(0, 2).toUpperCase(), s.sx, s.sy);
+    ctx.font = '700 10px sans-serif'; ctx.fillStyle = '#e2e8f0'; ctx.fillText(fmtPrice(s.amount), s.sx, s.sy + 33);
+  }
+  if (puckObj) {
+    ctx.beginPath(); ctx.arc(puckObj.x, puckObj.y, 11, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 16; ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = 3; ctx.strokeStyle = '#7c69ef'; ctx.stroke();
+  }
+}
