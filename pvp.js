@@ -480,3 +480,19 @@ async function runPvpPuckRoll(roundObj, players, total) {
     }
   }, 16);
 }
+async function placePvpBet() {
+  if (!pvpRound) { await ensureActivePvpRound(); if (!pvpRound) return notify('Нет связи с базой раундов', 'err'); }
+  if (pvpRound.status === 'rolling' || pvpAnimating) return notify('Дождитесь окончания текущего розыгрыша!', 'err');
+  const amt = Math.max(1, Number(pvpBetInputVal) || 1);
+  if (Number(st.balance) < amt) return notify('Недостаточно GRAM на балансе!', 'err');
+  const players = getAggregatedPvpPlayers(), myId = getPvpMyId();
+  const existing = players.find(p => String(p.tg_id) === myId);
+  const color = existing ? existing.color : PVP_COLORS[players.length % PVP_COLORS.length];
+  const uname = st.username || st.first_name || ('ID' + myId.slice(-4));
+  st.balance = Number((Number(st.balance) - amt).toFixed(2));
+  st.turnover = Number((Number(st.turnover || 0) + amt).toFixed(2));
+  await syncSave();
+  await sbPvpReq('pvp_bets', { method: 'POST', body: JSON.stringify({ round_id: pvpRound.id, tg_id: Number(myId), username: uname, color, amount: amt }) });
+  notify(`Ставка ${fmtPrice(amt)} принята!`, 'ok');
+  await syncPvpState();
+}
