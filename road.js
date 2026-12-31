@@ -239,3 +239,93 @@ function startRoadRenderLoop() {
   }
   roadState.animFrame = requestAnimationFrame(draw);
 }
+async function stepRoadForward() {
+  if (!roadState.active) return;
+  const cfg = ROAD_DIFFS[roadState.diff];
+  const nextStep = roadState.step + 1;
+  const survived = Math.random() < cfg.winProb;
+  if (survived) {
+    roadState.step = nextStep;
+    playRoadSound('step');
+    if (roadState.step >= cfg.mults.length) {
+      await cashoutRoadRound();
+    } else {
+      updateRoadButtons();
+    }
+  } else {
+    roadState.active = false;
+    roadState.crashedStep = nextStep;
+    roadState.cars.push({ lane: nextStep, y: -60, vy: 7.5, color: '#ff4757', killer: true });
+    playRoadSound('crash');
+    notify('💥 Сбила машина! Ставка сгорела.', 'err');
+    renderRoadLayout(document.getElementById('t-road'));
+  }
+}
+
+function startRoadRenderLoop() {
+  if (roadState.animFrame) cancelAnimationFrame(roadState.animFrame);
+  function draw() {
+    const cv = document.getElementById('roadCanvas');
+    if (!cv || !document.getElementById('t-road')?.classList.contains('on')) return;
+    if (cv.clientWidth && cv.width !== cv.clientWidth) cv.width = cv.clientWidth;
+    const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const cfg = ROAD_DIFFS[roadState.diff];
+    const startW = 92, laneW = 78;
+    const targetCam = Math.max(0, (roadState.step - 1) * laneW);
+    roadState.camX += (targetCam - roadState.camX) * 0.14;
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(-roadState.camX, 0);
+    ctx.fillStyle = '#cfd8dc'; ctx.fillRect(0, 0, startW, H);
+    ctx.fillStyle = '#90a4ae'; ctx.fillRect(startW - 8, 0, 8, H);
+    ctx.fillStyle = '#ff9f43'; ctx.fillRect(22, 22, 48, 30);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('LUDEN', 46, 40);
+    for (let i = 0; i < cfg.mults.length; i++) {
+      const lx = startW + i * laneW, cx = lx + laneW / 2, stepNum = i + 1;
+      ctx.fillStyle = '#343a4e'; ctx.fillRect(lx, 0, laneW, H);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.setLineDash([12, 12]);
+      ctx.beginPath(); ctx.moveTo(lx + laneW, 0); ctx.lineTo(lx + laneW, H); ctx.stroke(); ctx.setLineDash([]);
+      const passed = roadState.step >= stepNum;
+      ctx.beginPath(); ctx.arc(cx, H * 0.56, 25, 0, Math.PI * 2);
+      ctx.fillStyle = passed ? '#2ed573' : '#1e2230'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = passed ? '#7bed9f' : '#57606f'; ctx.stroke();
+      ctx.fillStyle = passed ? '#2ed573' : '#eef2f7';
+      ctx.beginPath(); ctx.roundRect(cx - 26, H * 0.56 + 31, 52, 20, 6); ctx.fill();
+      ctx.fillStyle = '#121524'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('×' + cfg.mults[i].toFixed(2), cx, H * 0.56 + 44);
+      if (passed && roadState.step > stepNum) {
+        ctx.fillStyle = '#ff6b35';
+        ctx.beginPath(); ctx.moveTo(cx, H * 0.25 - 12); ctx.lineTo(cx - 10, H * 0.25 + 10); ctx.lineTo(cx + 10, H * 0.25 + 10); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillRect(cx - 6, H * 0.25 - 2, 12, 4);
+      }
+    }
+    if (Math.random() < 0.025 && roadState.cars.length < 3) {
+      const rndLane = roadState.step + 1 + Math.floor(Math.random() * 4);
+      if (rndLane <= cfg.mults.length && rndLane !== roadState.crashedStep) {
+        const cols = ['#ffa502', '#1e90ff', '#a29bfe', '#2ed573'];
+        roadState.cars.push({ lane: rndLane, y: -55, vy: 1.8 + Math.random() * 1.2, color: cols[Math.floor(Math.random() * cols.length)], killer: false });
+      }
+    }
+    for (let i = roadState.cars.length - 1; i >= 0; i--) {
+      const car = roadState.cars[i];
+      car.y += car.vy;
+      const cx = startW + (car.lane - 1) * laneW + laneW / 2;
+      ctx.fillStyle = car.color;
+      ctx.beginPath(); ctx.roundRect(cx - 18, car.y, 36, 56, 8); ctx.fill();
+      ctx.fillStyle = '#1e272e'; ctx.fillRect(cx - 14, car.y + 12, 28, 12); ctx.fillRect(cx - 14, car.y + 36, 28, 8);
+      ctx.fillStyle = '#fff200'; ctx.fillRect(cx - 14, car.y + 52, 7, 4); ctx.fillRect(cx + 7, car.y + 52, 7, 4);
+      if (car.y > H + 70) roadState.cars.splice(i, 1);
+    }
+    const ch = ROAD_CHARS.find(x => x.id === roadState.charId) || ROAD_CHARS[0];
+    const px = roadState.step === 0 ? startW / 2 : startW + (roadState.step - 1) * laneW + laneW / 2;
+    const py = H * 0.56 - 4;
+    ctx.beginPath(); ctx.arc(px, py, 20, 0, Math.PI * 2);
+    ctx.fillStyle = ch.color; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ch.id === 'welder' ? '🛠️' : ch.icon, px, py + 1);
+    ctx.restore();
+    roadState.animFrame = requestAnimationFrame(draw);
+  }
+  roadState.animFrame = requestAnimationFrame(draw);
+}
