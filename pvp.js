@@ -334,3 +334,149 @@ function drawPvpVoronoiArena(players, total, puckObj) {
     ctx.shadowBlur = 0; ctx.lineWidth = 3; ctx.strokeStyle = '#7c69ef'; ctx.stroke();
   }
 }
+async function syncPvpState() {
+  if (pvpAnimating || !document.getElementById('t-pvp')?.classList.contains('on')) return;
+  await ensureActivePvpRound();
+  if (!pvpRound || pvpAnimating) return;
+
+  const players = getAggregatedPvpPlayers(), total = players.reduce((s, p) => s + p.amount, 0), myId = getPvpMyId();
+  const hdr = document.getElementById('pvpHeaderBank');
+  if (hdr) hdr.innerText = `Банк #${pvpRound.id} • ${fmtPrice(total)}`;
+
+  const soloCancel = document.getElementById('pvpCancelBtn'), iAmIn = players.some(p => String(p.tg_id) === myId);
+  if (soloCancel) soloCancel.style.display = (pvpRound.status === 'waiting' && players.length === 1 && iAmIn) ? 'block' : 'none';
+
+  const tNum = document.getElementById('pvpTimerNum'), tSub = document.getElementById('pvpTimerSub'), cWrap = document.getElementById('pvpCenterCircle');
+
+  if (pvpRound.status === 'waiting') {
+    if (cWrap) cWrap.style.display = 'flex';
+    if (tNum) tNum.innerText = players.length === 0 ? 'Старт' : '1 / 2';
+    if (tSub) tSub.innerText = 'ждём соперника';
+    if (players.length >= 2) {
+      await sbPvpReq(`pvp_rounds?id=eq.${pvpRound.id}&status=eq.waiting`, { method: 'PATCH', body: JSON.stringify({ status: 'counting', started_at: new Date().toISOString() }) });
+    }
+  } else if (pvpRound.status === 'counting') {
+    if (cWrap) cWrap.style.display = 'flex';
+    const elapsed = (Date.now() - new Date(pvpRound.started_at).getTime()) / 1000, left = Math.max(0, Math.ceil(30 - elapsed));
+    if (tNum) tNum.innerText = left;
+    if (tSub) tSub.innerText = 'секунд';
+    if (left <= 0) {
+      await sbPvpReq(`pvp_rounds?id=eq.${pvpRound.id}&status=eq.counting`, { method: 'PATCH', body: JSON.stringify({ status: 'rolling', total_bank: total }) });
+      runPvpPuckRoll(pvpRound, players, total);
+      return;
+    }
+  } else if (pvpRound.status === 'rolling') {
+    runPvpPuckRoll(pvpRound, players, total);
+    return;
+  }
+
+  renderPvpPlayersStrip(players, total); renderPvpHistory(); updatePvpCalc();
+  drawPvpVoronoiArena(players, total, null, []);
+}
+
+function buildVoronoiCells(players, total, W, H) {
+  if (!players.length || total <= 0) return [];
+  const cx = W / 2, cy = H / 2, rx = W * 0.27, ry = H * 0.25;
+  let accAngle = -Math.PI * 0.75;
+  return players.map((p, idx) => {
+    const share = p.amount / total, midAngle = accAngle + share * Math.PI;
+    accAngle += share * Math.PI * 2;
+    const spread = players.length === 1 ? 0.55 : (1.15 - share * 0.45);
+    const sx = players.length === 1 ? cx - 95 : cx + Math.cos(midAngle) * rx * spread;
+    const sy = players.length === 1 ? cy : cy + Math.sin(midAngle) * ry * spread;
+    return { ...p, share, sx, sy, weight: Math.pow(share, 0.72) * (Math.min(W, H) * 0.58) };
+  });
+}
+
+function drawPvpVoronoiArena(players, total, puckObj, trail = []) {
+  const cv = document.getElementById('pvpCanvas');
+  if (!cv) return;
+  if (cv.clientWidth && cv.width !== cv.clientWidth) cv.width = cv.clientWidth;
+  if (cv.clientHeight && cv.height !== cv.clientHeight) cv.height = cv.clientHeight;
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!players.length) {
+    ctx.fillStyle = '#8f96b3'; ctx.font = '700 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Сделайте первую ставку, чтобы открыть арену', W / 2, H / 2 + 58);
+    return;
+  }
+  const sites = buildVoronoiCells(players, total, W, H), step = 4;
+  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+    const owner = getVoronoiOwnerAt(x + 2, y + 2, sites);
+    if (owner) { ctx.fillStyle = owner.color; ctx.globalAlpha = 0.36; ctx.fillRect(x, y, step, step); }
+  }
+  ctx.globalAlpha = 1;
+  for (const s of sites) {
+    ctx.beginPath(); ctx.arc(s.sx, s.sy, 25, 0, Math.PI * 2); ctx.fillStyle = '#141829'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = s.color; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(s.username).slice(0, 2).toUpperCase(), s.sx, s.sy);
+    ctx.font = '700 10px sans-serif'; ctx.fillStyle = '#e2e8f0'; ctx.fillText(fmtPrice(s.amount), s.sx, s.sy + 34);
+  }
+  if (trail.length > 1) {
+    for (let i = 1; i < trail.length; i++) {
+      ctx.beginPath();
+      ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+      ctx.lineTo(trail[i].x, trail[i].y);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(i / trail.length) * 0.55})`;
+      ctx.lineWidth = (i / trail.length) * 10;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+  if (puckObj) {
+    ctx.beginPath(); ctx.arc(puckObj.x, puckObj.y, 12, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 18; ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = 3; ctx.strokeStyle = '#7c69ef'; ctx.stroke();
+  }
+}
+
+async function runPvpPuckRoll(roundObj, players, total) {
+  if (pvpAnimating || !players.length) return;
+  pvpAnimating = true;
+  const cWrap = document.getElementById('pvpCenterCircle');
+  if (cWrap) cWrap.style.display = 'none';
+
+  let s = roundObj.seed || 123456;
+  const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  let roll = rnd() * total, winner = players[players.length - 1];
+  for (const p of players) { if (roll <= p.amount) { winner = p; break; } roll -= p.amount; }
+
+  const cv = document.getElementById('pvpCanvas'), W = cv ? (cv.clientWidth || cv.width) : 380, H = cv ? (cv.clientHeight || cv.height) : 290;
+  const sites = buildVoronoiCells(players, total, W, H), winSite = sites.find(x => String(x.tg_id) === String(winner.tg_id)) || sites[0];
+
+  let px = W / 2, py = H / 2;
+  const ang = rnd() * Math.PI * 2;
+  let vx = Math.cos(ang) * 11, vy = Math.sin(ang) * 11;
+  let frames = 0, maxFrames = 210, trail = [];
+
+  const anim = setInterval(async () => {
+    frames++;
+    if (frames < maxFrames - 55) {
+      px += vx; py += vy;
+      if (px < 16 || px > W - 16) { vx = -vx; px = Math.max(16, Math.min(W - 16, px)); }
+      if (py < 16 || py > H - 16) { vy = -vy; py = Math.max(16, Math.min(H - 16, py)); }
+      vx *= 0.994; vy *= 0.994;
+    } else {
+      px += (winSite.sx - px) * 0.09;
+      py += (winSite.sy - py) * 0.09;
+    }
+    trail.push({ x: px, y: py });
+    if (trail.length > 16) trail.shift();
+    drawPvpVoronoiArena(players, total, { x: px, y: py }, trail);
+
+    if (frames >= maxFrames) {
+      clearInterval(anim);
+      await sbPvpReq(`pvp_rounds?id=eq.${roundObj.id}&status=eq.rolling`, { method: 'PATCH', body: JSON.stringify({ status: 'finished', winner_tg_id: winner.tg_id, winner_name: winner.username, total_bank: total }) });
+      if (String(winner.tg_id) === getPvpMyId()) {
+        st.balance = Number((Number(st.balance) + total).toFixed(2));
+        if (total > st.best_win) st.best_win = total;
+        await syncSave();
+        notify(`🏆 Вы забрали банк ${fmtPrice(total)}!`, 'ok');
+      } else {
+        notify(`Победил ${winner.username} (${fmtPrice(total)})`, 'err');
+      }
+      setTimeout(() => { pvpAnimating = false; syncPvpState(); }, 2500);
+    }
+  }, 16);
+}
