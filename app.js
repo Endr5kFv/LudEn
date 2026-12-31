@@ -3447,4 +3447,59 @@ runPickDrop = function(startPick) {
     stEl.innerText = breaking ? `💥 Кирка сломалась! | +${fmtPrice(roundWin)}` : `${pickList[curIdx].name} (${hp}/${maxHp} HP) | +${fmtPrice(roundWin)}`;
   }, 16);
 };
+(function initLiveOnlineAndPlayerSync() {
+  const sessKey = 'luden_sess_' + (localStorage.getItem('luden_sid') || (() => {
+    const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem('luden_sid', id);
+    return id;
+  })());
+
+  async function ensurePlayerInDb() {
+    try {
+      const uid = Number((typeof currentUser !== 'undefined' && currentUser?.id) ? currentUser.id : (st?.id || st?.tg_id || 0));
+      if (!uid || typeof sbReq !== 'function') return;
+      const rows = await sbReq(`players?id=eq.${uid}`);
+      if (!rows || !rows.length) {
+        const uname = st?.username || currentUser?.username || ('Player_' + String(uid).slice(-4));
+        const fname = st?.first_name || currentUser?.first_name || uname;
+        await sbReq('players', 'POST', {
+          id: uid,
+          username: uname,
+          first_name: fname,
+          balance: Number(st?.balance ?? 50),
+          turnover: Number(st?.turnover ?? 0),
+          best_win: Number(st?.best_win ?? 0),
+          cases_opened: Number(st?.cases_opened ?? 0),
+          shields: Number(st?.shields ?? 0),
+          coupons: Number(st?.coupons ?? 0),
+          welder_parts: Number(st?.welder_parts ?? 0),
+          ref_earned: Number(st?.ref_earned ?? 0)
+        });
+      }
+    } catch (e) {}
+  }
+
+  async function pingOnline() {
+    try {
+      if (typeof sbReq !== 'function') return;
+      const uid = Number((typeof currentUser !== 'undefined' && currentUser?.id) ? currentUser.id : (st?.id || st?.tg_id || 0)) || null;
+      await sbReq('online_sessions?on_conflict=session_id', 'POST', {
+        session_id: sessKey,
+        tg_id: uid,
+        updated_at: new Date().toISOString()
+      });
+      const cutoff = new Date(Date.now() - 90000).toISOString();
+      const active = await sbReq(`online_sessions?updated_at=gte.${encodeURIComponent(cutoff)}&select=session_id`);
+      const cnt = Math.max(1, Array.isArray(active) ? active.length : 1);
+      document.querySelectorAll('*').forEach(el => {
+        if (el.children.length === 0 && /^\d+\s+онлайн$/i.test(el.textContent.trim())) {
+          el.textContent = `${cnt} онлайн`;
+        }
+      });
+    } catch (e) {}
+  }
+
+  setTimeout(() => { ensurePlayerInDb(); pingOnline(); }, 1200);
+  setInterval(pingOnline, 15000);
+})();
 
