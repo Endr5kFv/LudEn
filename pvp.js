@@ -3,10 +3,12 @@ let pvpBets = [];
 let pvpHistory = [];
 let pvpPollTimer = null;
 let pvpAnimating = false;
-let pvpPuck = null;
-let pvpWinnerBanner = null;
 let pvpBetInputVal = 10;
 const PVP_COLORS = ['#7c69ef', '#2ed573', '#ff4757', '#ffa502', '#1e90ff', '#ff6b81', '#eccc68', '#00d2d3'];
+
+function getPvpMyId() {
+  return String((typeof currentUser !== 'undefined' && currentUser?.id) ? currentUser.id : (st?.id || st?.tg_id || 0));
+}
 
 function openPvpGame() {
   document.querySelectorAll('.tab').forEach(el => el.classList.remove('on'));
@@ -82,12 +84,10 @@ function renderPvpLayout(scr) {
 }
 function setPvpBetPreset(mode) {
   const bal = Math.floor(Number(st.balance) || 0);
-  if (mode === 'max') pvpBetInputVal = Math.max(1, bal);
-  else pvpBetInputVal = Math.max(1, Math.floor(pvpBetInputVal * mode));
+  pvpBetInputVal = mode === 'max' ? Math.max(1, bal) : Math.max(1, Math.floor(pvpBetInputVal * mode));
   document.getElementById('pvpBetInp').value = pvpBetInputVal;
   updatePvpCalc();
 }
-
 function getAggregatedPvpPlayers() {
   const map = new Map();
   for (const b of pvpBets) {
@@ -97,31 +97,29 @@ function getAggregatedPvpPlayers() {
   }
   return Array.from(map.values());
 }
-
 function updatePvpCalc() {
-  const players = getAggregatedPvpPlayers();
-  const total = players.reduce((s, p) => s + p.amount, 0);
-  const myObj = players.find(p => String(p.tg_id) === String(st.tg_id));
-  const myCur = myObj ? myObj.amount : 0;
-  const add = Math.max(1, Number(pvpBetInputVal) || 1);
-  const nextTotal = total + add;
+  const players = getAggregatedPvpPlayers(), total = players.reduce((s, p) => s + p.amount, 0), myId = getPvpMyId();
+  const myObj = players.find(p => String(p.tg_id) === myId), myCur = myObj ? myObj.amount : 0;
+  const add = Math.max(1, Number(pvpBetInputVal) || 1), nextTotal = total + add;
   const nextPct = nextTotal > 0 ? ((myCur + add) / nextTotal * 100).toFixed(1) : '100';
-  const myEl = document.getElementById('pvpMyStake');
-  const chEl = document.getElementById('pvpMyChance');
-  const btn = document.getElementById('pvpPlaceBtn');
+  const myEl = document.getElementById('pvpMyStake'), chEl = document.getElementById('pvpMyChance'), btn = document.getElementById('pvpPlaceBtn');
   if (myEl) myEl.innerText = `${fmtPrice(myCur)}`;
   if (chEl) chEl.innerText = `${nextPct}% / +${fmtPrice(nextTotal)}`;
   if (btn) btn.innerText = `Поставить ${fmtPrice(add)}`;
 }
-
 async function sbPvpReq(path, opts = {}) {
-  const url = `${SB_URL}/rest/v1/${path}`;
-  const headers = { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+  if (typeof sbReq === 'function') {
+    const res = await sbReq(path, opts.method || 'GET', opts.body ? JSON.parse(opts.body) : undefined);
+    return Array.isArray(res) ? res : (res ? [res] : null);
+  }
+  const baseUrl = typeof SB_URL !== 'undefined' ? SB_URL : 'https://supabase.co';
+  const anonKey = typeof SB_KEY !== 'undefined' ? SB_KEY : (typeof SUPABASE_KEY !== 'undefined' ? SUPABASE_KEY : '');
+  const url = `${baseUrl}/rest/v1/${path}`;
+  const headers = { 'apikey': anonKey, 'Authorization': `Bearer ${anonKey}`, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
   const res = await fetch(url, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });
   if (!res.ok) return null;
   return res.json();
 }
-
 async function ensureActivePvpRound() {
   let rows = await sbPvpReq('pvp_rounds?status=in.(waiting,counting,rolling)&order=id.desc&limit=1');
   if (!rows || !rows.length) {
@@ -136,88 +134,63 @@ async function ensureActivePvpRound() {
   const hist = await sbPvpReq('pvp_rounds?status=eq.finished&order=id.desc&limit=5');
   pvpHistory = hist || [];
 }
-
 function startPvpSync() {
   if (pvpPollTimer) clearInterval(pvpPollTimer);
   syncPvpState();
   pvpPollTimer = setInterval(syncPvpState, 1500);
 }
-
 async function syncPvpState() {
   if (!document.getElementById('t-pvp')?.classList.contains('on')) return;
   await ensureActivePvpRound();
   if (!pvpRound) return;
-
-  const players = getAggregatedPvpPlayers();
-  const total = players.reduce((s, p) => s + p.amount, 0);
+  const players = getAggregatedPvpPlayers(), total = players.reduce((s, p) => s + p.amount, 0), myId = getPvpMyId();
   const hdr = document.getElementById('pvpHeaderBank');
   if (hdr) hdr.innerText = `Банк #${pvpRound.id} • ${fmtPrice(total)}`;
-
-  const soloCancel = document.getElementById('pvpCancelBtn');
-  const iAmIn = players.some(p => String(p.tg_id) === String(st.tg_id));
+  const soloCancel = document.getElementById('pvpCancelBtn'), iAmIn = players.some(p => String(p.tg_id) === myId);
   if (soloCancel) soloCancel.style.display = (pvpRound.status === 'waiting' && players.length === 1 && iAmIn) ? 'block' : 'none';
-
-  const tNum = document.getElementById('pvpTimerNum');
-  const tSub = document.getElementById('pvpTimerSub');
-  const cWrap = document.getElementById('pvpCenterCircle');
-
+  const tNum = document.getElementById('pvpTimerNum'), tSub = document.getElementById('pvpTimerSub'), cWrap = document.getElementById('pvpCenterCircle');
   if (pvpRound.status === 'waiting') {
     if (cWrap) cWrap.style.display = 'flex';
     if (tNum) tNum.innerText = players.length === 0 ? 'Старт' : '1 / 2';
     if (tSub) tSub.innerText = 'ждём соперника';
     if (players.length >= 2) {
-      await sbPvpReq(`pvp_rounds?id=eq.${pvpRound.id}&status=eq.waiting`, {
-        method: 'PATCH', body: JSON.stringify({ status: 'counting', started_at: new Date().toISOString() })
-      });
+      await sbPvpReq(`pvp_rounds?id=eq.${pvpRound.id}&status=eq.waiting`, { method: 'PATCH', body: JSON.stringify({ status: 'counting', started_at: new Date().toISOString() }) });
     }
   } else if (pvpRound.status === 'counting') {
     if (cWrap) cWrap.style.display = 'flex';
-    const elapsed = (Date.now() - new Date(pvpRound.started_at).getTime()) / 1000;
-    const left = Math.max(0, Math.ceil(30 - elapsed));
+    const elapsed = (Date.now() - new Date(pvpRound.started_at).getTime()) / 1000, left = Math.max(0, Math.ceil(30 - elapsed));
     if (tNum) tNum.innerText = left;
     if (tSub) tSub.innerText = 'секунд';
     if (left <= 0 && !pvpAnimating) {
-      await sbPvpReq(`pvp_rounds?id=eq.${pvpRound.id}&status=eq.counting`, {
-        method: 'PATCH', body: JSON.stringify({ status: 'rolling', total_bank: total })
-      });
+      await sbPvpReq(`pvp_rounds?id=eq.${pvpRound.id}&status=eq.counting`, { method: 'PATCH', body: JSON.stringify({ status: 'rolling', total_bank: total }) });
       runPvpPuckRoll(pvpRound, players, total);
     }
   } else if (pvpRound.status === 'rolling' && !pvpAnimating) {
     if (cWrap) cWrap.style.display = 'none';
     runPvpPuckRoll(pvpRound, players, total);
   }
-
-  renderPvpPlayersStrip(players, total);
-  renderPvpHistory();
-  updatePvpCalc();
+  renderPvpPlayersStrip(players, total); renderPvpHistory(); updatePvpCalc();
   if (!pvpAnimating) drawPvpVoronoiArena(players, total, null);
 }
-
 async function placePvpBet() {
-  if (!pvpRound || pvpRound.status === 'rolling' || pvpAnimating) return notify('Дождитесь окончания текущего розыгрыша!', 'err');
+  if (!pvpRound) { await ensureActivePvpRound(); if (!pvpRound) return notify('Нет связи с базой раундов', 'err'); }
+  if (pvpRound.status === 'rolling' || pvpAnimating) return notify('Дождитесь окончания текущего розыгрыша!', 'err');
   const amt = Math.max(1, Number(pvpBetInputVal) || 1);
   if (Number(st.balance) < amt) return notify('Недостаточно GRAM на балансе!', 'err');
-
-  const players = getAggregatedPvpPlayers();
-  const existing = players.find(p => String(p.tg_id) === String(st.tg_id));
+  const players = getAggregatedPvpPlayers(), myId = getPvpMyId();
+  const existing = players.find(p => String(p.tg_id) === myId);
   const color = existing ? existing.color : PVP_COLORS[players.length % PVP_COLORS.length];
-  const uname = st.username || st.first_name || ('ID' + String(st.tg_id).slice(-4));
-
+  const uname = st.username || st.first_name || ('ID' + myId.slice(-4));
   st.balance = Number((Number(st.balance) - amt).toFixed(2));
   await syncSave();
-
-  await sbPvpReq('pvp_bets', {
-    method: 'POST',
-    body: JSON.stringify({ round_id: pvpRound.id, tg_id: st.tg_id, username: uname, color, amount: amt })
-  });
+  await sbPvpReq('pvp_bets', { method: 'POST', body: JSON.stringify({ round_id: pvpRound.id, tg_id: Number(myId), username: uname, color, amount: amt }) });
   notify(`Ставка ${fmtPrice(amt)} принята!`, 'ok');
   await syncPvpState();
 }
-
 async function cancelSoloPvpRound() {
   if (!pvpRound || pvpRound.status !== 'waiting') return;
-  const players = getAggregatedPvpPlayers();
-  if (players.length !== 1 || String(players[0].tg_id) !== String(st.tg_id)) return;
+  const players = getAggregatedPvpPlayers(), myId = getPvpMyId();
+  if (players.length !== 1 || String(players[0].tg_id) !== myId) return;
   const refund = players[0].amount;
   await sbPvpReq(`pvp_rounds?id=eq.${pvpRound.id}&status=eq.waiting`, { method: 'PATCH', body: JSON.stringify({ status: 'cancelled' }) });
   st.balance = Number((Number(st.balance) + refund).toFixed(2));
@@ -225,35 +198,21 @@ async function cancelSoloPvpRound() {
   notify(`Раунд отменён, ${fmtPrice(refund)} возвращены!`, 'ok');
   await syncPvpState();
 }
-
 function buildVoronoiCells(players, total, W, H) {
   if (!players.length || total <= 0) return [];
   const cx = W / 2, cy = H / 2, rad = Math.min(W, H) * 0.31;
   let accAngle = -Math.PI / 2;
-  const sites = players.map(p => {
-    const share = p.amount / total;
-    const midAngle = accAngle + share * Math.PI;
+  return players.map(p => {
+    const share = p.amount / total, midAngle = accAngle + share * Math.PI;
     accAngle += share * Math.PI * 2;
-    return {
-      ...p, share,
-      sx: cx + Math.cos(midAngle) * rad * (1 - share * 0.45),
-      sy: cy + Math.sin(midAngle) * rad * (1 - share * 0.45),
-      weight: Math.pow(share, 0.72) * 140
-    };
+    return { ...p, share, sx: cx + Math.cos(midAngle) * rad * (1 - share * 0.45), sy: cy + Math.sin(midAngle) * rad * (1 - share * 0.45), weight: Math.pow(share, 0.72) * 140 };
   });
-  return sites;
 }
-
 function getVoronoiOwnerAt(x, y, sites) {
   let best = null, bestScore = -Infinity;
-  for (const s of sites) {
-    const d = Math.hypot(x - s.sx, y - s.sy);
-    const score = s.weight - d;
-    if (score > bestScore) { bestScore = score; best = s; }
-  }
+  for (const s of sites) { const score = s.weight - Math.hypot(x - s.sx, y - s.sy); if (score > bestScore) { bestScore = score; best = s; } }
   return best;
 }
-
 function drawPvpVoronoiArena(players, total, puckObj) {
   const cv = document.getElementById('pvpCanvas');
   if (!cv) return;
@@ -264,52 +223,36 @@ function drawPvpVoronoiArena(players, total, puckObj) {
     ctx.fillText('Сделайте первую ставку, чтобы открыть арену', W / 2, H / 2 + 58);
     return;
   }
-  const sites = buildVoronoiCells(players, total, W, H);
-  const step = 4;
-  for (let y = 0; y < H; y += step) {
-    for (let x = 0; x < W; x += step) {
-      const owner = getVoronoiOwnerAt(x + 2, y + 2, sites);
-      if (owner) { ctx.fillStyle = owner.color; ctx.globalAlpha = 0.34; ctx.fillRect(x, y, step, step); }
-    }
+  const sites = buildVoronoiCells(players, total, W, H), step = 4;
+  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) {
+    const owner = getVoronoiOwnerAt(x + 2, y + 2, sites);
+    if (owner) { ctx.fillStyle = owner.color; ctx.globalAlpha = 0.34; ctx.fillRect(x, y, step, step); }
   }
   ctx.globalAlpha = 1;
   for (const s of sites) {
-    ctx.beginPath(); ctx.arc(s.sx, s.sy, 24, 0, Math.PI * 2);
-    ctx.fillStyle = '#141829'; ctx.fill();
+    ctx.beginPath(); ctx.arc(s.sx, s.sy, 24, 0, Math.PI * 2); ctx.fillStyle = '#141829'; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = s.color; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(s.username).slice(0, 2).toUpperCase(), s.sx, s.sy);
-    ctx.font = '700 10px sans-serif'; ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(fmtPrice(s.amount), s.sx, s.sy + 33);
+    ctx.font = '700 10px sans-serif'; ctx.fillStyle = '#e2e8f0'; ctx.fillText(fmtPrice(s.amount), s.sx, s.sy + 33);
   }
   if (puckObj) {
-    ctx.beginPath(); ctx.arc(puckObj.x, puckObj.y, 11, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 16; ctx.fill();
+    ctx.beginPath(); ctx.arc(puckObj.x, puckObj.y, 11, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 16; ctx.fill();
     ctx.shadowBlur = 0; ctx.lineWidth = 3; ctx.strokeStyle = '#7c69ef'; ctx.stroke();
   }
 }
-
 async function runPvpPuckRoll(roundObj, players, total) {
   if (pvpAnimating || !players.length) return;
   pvpAnimating = true;
   const cWrap = document.getElementById('pvpCenterCircle');
   if (cWrap) cWrap.style.display = 'none';
-
   let s = roundObj.seed || 123456;
   const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
-
   let roll = rnd() * total, winner = players[players.length - 1];
   for (const p of players) { if (roll <= p.amount) { winner = p; break; } roll -= p.amount; }
-
   const cv = document.getElementById('pvpCanvas'), W = cv ? cv.width : 380, H = cv ? cv.height : 320;
-  const sites = buildVoronoiCells(players, total, W, H);
-  const winSite = sites.find(x => String(x.tg_id) === String(winner.tg_id)) || sites[0];
-
-  let px = W / 2, py = H / 2;
-  const ang = rnd() * Math.PI * 2;
-  let vx = Math.cos(ang) * 9.5, vy = Math.sin(ang) * 9.5;
-  let frames = 0, maxFrames = 170;
-
+  const sites = buildVoronoiCells(players, total, W, H), winSite = sites.find(x => String(x.tg_id) === String(winner.tg_id)) || sites[0];
+  let px = W / 2, py = H / 2; const ang = rnd() * Math.PI * 2; let vx = Math.cos(ang) * 9.5, vy = Math.sin(ang) * 9.5, frames = 0, maxFrames = 170;
   const anim = setInterval(async () => {
     frames++;
     if (frames < maxFrames - 45) {
@@ -317,25 +260,16 @@ async function runPvpPuckRoll(roundObj, players, total) {
       if (px < 14 || px > W - 14) { vx = -vx; px = Math.max(14, Math.min(W - 14, px)); }
       if (py < 14 || py > H - 14) { vy = -vy; py = Math.max(14, Math.min(H - 14, py)); }
       vx *= 0.992; vy *= 0.992;
-    } else {
-      px += (winSite.sx - px) * 0.11;
-      py += (winSite.sy - py) * 0.11;
-    }
+    } else { px += (winSite.sx - px) * 0.11; py += (winSite.sy - py) * 0.11; }
     drawPvpVoronoiArena(players, total, { x: px, y: py });
     if (frames >= maxFrames) {
       clearInterval(anim);
-      await sbPvpReq(`pvp_rounds?id=eq.${roundObj.id}&status=eq.rolling`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'finished', winner_tg_id: winner.tg_id, winner_name: winner.username, total_bank: total })
-      });
-      if (String(winner.tg_id) === String(st.tg_id)) {
+      await sbPvpReq(`pvp_rounds?id=eq.${roundObj.id}&status=eq.rolling`, { method: 'PATCH', body: JSON.stringify({ status: 'finished', winner_tg_id: winner.tg_id, winner_name: winner.username, total_bank: total }) });
+      if (String(winner.tg_id) === getPvpMyId()) {
         st.balance = Number((Number(st.balance) + total).toFixed(2));
         if (total > st.best_win) st.best_win = total;
-        await syncSave();
-        notify(`🏆 Вы забрали банк ${fmtPrice(total)}!`, 'ok');
-      } else {
-        notify(`Победил ${winner.username} (${fmtPrice(total)})`, 'err');
-      }
+        await syncSave(); notify(`🏆 Вы забрали банк ${fmtPrice(total)}!`, 'ok');
+      } else notify(`Победил ${winner.username} (${fmtPrice(total)})`, 'err');
       setTimeout(() => { pvpAnimating = false; syncPvpState(); }, 2200);
     }
   }, 16);
@@ -343,14 +277,10 @@ async function runPvpPuckRoll(roundObj, players, total) {
 function renderPvpPlayersStrip(players, total) {
   const box = document.getElementById('pvpPlayersStrip');
   if (!box) return;
-  box.innerHTML = players.map(p => {
-    const pct = total > 0 ? ((p.amount / total) * 100).toFixed(1) : '0';
-    return `<div style="min-width:78px;background:#161929;border:1px solid ${p.color};border-radius:10px;padding:6px 8px;text-align:center;"><div style="font-size:11px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.username}</div><div style="font-size:11px;font-weight:900;color:${p.color};">${fmtPrice(p.amount)}</div><div style="font-size:10px;color:#8f96b3;">${pct}%</div></div>`;
-  }).join('');
+  box.innerHTML = players.map(p => `<div style="min-width:78px;background:#161929;border:1px solid ${p.color};border-radius:10px;padding:6px 8px;text-align:center;"><div style="font-size:11px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.username}</div><div style="font-size:11px;font-weight:900;color:${p.color};">${fmtPrice(p.amount)}</div><div style="font-size:10px;color:#8f96b3;">${total > 0 ? ((p.amount / total) * 100).toFixed(1) : '0'}%</div></div>`).join('');
 }
 function renderPvpHistory() {
   const box = document.getElementById('pvpHistoryList');
   if (!box) return;
   box.innerHTML = pvpHistory.map(h => `<div style="display:flex;justify-content:space-between;align-items:center;background:#101320;padding:7px 10px;border-radius:9px;font-size:12px;"><span>🏆 <b style="color:#fff;">${h.winner_name || 'Игрок'}</b> <span style="color:#8f96b3;">#${h.id}</span></span><b style="color:#2ed573;">+${fmtPrice(h.total_bank)}</b></div>`).join('') || 'Пока нет завершённых банков';
 }
-
