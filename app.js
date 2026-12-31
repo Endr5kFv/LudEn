@@ -3502,4 +3502,109 @@ runPickDrop = function(startPick) {
   setTimeout(() => { ensurePlayerInDb(); pingOnline(); }, 1200);
   setInterval(pingOnline, 15000);
 })();
+(function fixGlobalSyncAndTop() {
+  function resolveStableUser() {
+    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    if (tgUser && tgUser.id) {
+      return {
+        id: Number(tgUser.id),
+        username: tgUser.username || tgUser.first_name || ('User_' + String(tgUser.id).slice(-4)),
+        first_name: tgUser.first_name || tgUser.username || 'Игрок'
+      };
+    }
+    let gid = localStorage.getItem('luden_guest_uid');
+    if (!gid) {
+      gid = String(Math.floor(8000000000 + Math.random() * 1900000000));
+      localStorage.setItem('luden_guest_uid', gid);
+    }
+    return {
+      id: Number(gid),
+      username: 'Guest_' + gid.slice(-4),
+      first_name: 'Гость ' + gid.slice(-4)
+    };
+  }
 
+  const u = resolveStableUser();
+  if (typeof st === 'object' && st) {
+    st.id = u.id;
+    if (!st.username || st.username === 'Игрок') st.username = u.username;
+    if (!st.first_name) st.first_name = u.first_name;
+  }
+
+  window.syncSave = async function() {
+    try {
+      const uid = Number(st?.id || u.id);
+      if (!uid) return;
+      st.id = uid;
+      try { localStorage.setItem('luden_st_' + uid, JSON.stringify(st)); } catch (e) {}
+      if (typeof ui === 'function') ui();
+
+      const payload = {
+        id: uid,
+        username: st.username || u.username,
+        first_name: st.first_name || u.first_name,
+        balance: Number(Number(st.balance || 0).toFixed(2)),
+        turnover: Number(Number(st.turnover || 0).toFixed(2)),
+        best_win: Number(Number(st.best_win || 0).toFixed(2)),
+        cases_opened: Number(st.cases_opened || 0),
+        shields: Number(st.shields || 0),
+        coupons: Number(st.coupons || 0),
+        welder_parts: Number(st.welder_parts || 0),
+        ref_earned: Number(Number(st.ref_earned || 0).toFixed(2))
+      };
+
+      await fetch(`${SB_URL}/rest/v1/players?on_conflict=id`, {
+        method: 'POST',
+        headers: {
+          'apikey': SB_KEY,
+          'Authorization': 'Bearer ' + SB_KEY,
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      console.error('syncSave err:', e);
+    }
+  };
+  async function loadFromDbOnBoot() {
+    try {
+      const uid = Number(st?.id || u.id);
+      const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${uid}`, {
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+      });
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) {
+        const dbRow = rows[0];
+        Object.assign(st, dbRow);
+        st.id = uid;
+        if (typeof ui === 'function') ui();
+      } else {
+        await window.syncSave();
+      }
+    } catch (e) {}
+  }
+
+  async function refreshTopLeaderboard() {
+    try {
+      const res = await fetch(`${SB_URL}/rest/v1/players?order=turnover.desc&limit=20`, {
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+      });
+      const list = await res.json();
+      if (!Array.isArray(list)) return;
+      const box = document.getElementById('topList') || document.getElementById('leaderList') || document.querySelector('#t-top .list, #t-top');
+      if (box && box.id !== 't-top') {
+        box.innerHTML = list.map((p, i) => `
+          <div class="stat-row" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--brd);border-radius:12px;margin-bottom:8px;">
+            <div><b>#${i + 1} ${p.username || p.first_name || ('ID' + p.id)}</b><div style="font-size:11px;color:var(--hint);">Оборот: ${fmtPrice(p.turnover || 0)}</div></div>
+            <b style="color:var(--gold);">${fmtPrice(p.balance || 0)}</b>
+          </div>`).join('');
+      }
+    } catch (e) {}
+  }
+
+  setTimeout(loadFromDbOnBoot, 600);
+  setInterval(() => {
+    if (document.getElementById('t-top')?.classList.contains('on')) refreshTopLeaderboard();
+  }, 3000);
+})();
