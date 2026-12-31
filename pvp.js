@@ -108,17 +108,24 @@ function updatePvpCalc() {
   if (btn) btn.innerText = `Поставить ${fmtPrice(add)}`;
 }
 async function sbPvpReq(path, opts = {}) {
-  if (typeof sbReq === 'function') {
-    const res = await sbReq(path, opts.method || 'GET', opts.body ? JSON.parse(opts.body) : undefined);
-    return Array.isArray(res) ? res : (res ? [res] : null);
+  try {
+    const method = opts.method || 'GET';
+    const body = opts.body ? JSON.parse(opts.body) : null;
+    if (typeof sbReq === 'function') {
+      const res = await sbReq(path, method, body);
+      return Array.isArray(res) ? res : (res ? [res] : []);
+    }
+    const res = await fetch(`${SB_URL}/rest/v1/${path}`, {
+      method,
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+      body: body ? JSON.stringify(body) : null
+    });
+    if (!res.ok) { notify('Ошибка БД: ' + (await res.text()).slice(0, 60), 'err'); return null; }
+    return await res.json();
+  } catch (e) {
+    notify('PVP БД: ' + (e.message || e).slice(0, 65), 'err');
+    return null;
   }
-  const baseUrl = typeof SB_URL !== 'undefined' ? SB_URL : 'https://supabase.co';
-  const anonKey = typeof SB_KEY !== 'undefined' ? SB_KEY : (typeof SUPABASE_KEY !== 'undefined' ? SUPABASE_KEY : '');
-  const url = `${baseUrl}/rest/v1/${path}`;
-  const headers = { 'apikey': anonKey, 'Authorization': `Bearer ${anonKey}`, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
-  const res = await fetch(url, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });
-  if (!res.ok) return null;
-  return res.json();
 }
 async function ensureActivePvpRound() {
   let rows = await sbPvpReq('pvp_rounds?status=in.(waiting,counting,rolling)&order=id.desc&limit=1');
