@@ -872,6 +872,7 @@ function selG(id, n, o, u) {
   if (!u) { notify(`❌ Игра «${n}» закрыта! (${o})`, 'err'); return; }
   if (id === 'cases') { swTab('cases'); return; }
   if (id === 'pick') { swTab('pick'); return; }
+  if (id === 'balls') { openPvpGame(); return; }
   notify(`✅ Режим «${n}» разблокирован! Скоро добавим механику.`, 'ok');
 }
 
